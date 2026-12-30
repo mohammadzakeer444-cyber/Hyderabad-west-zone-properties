@@ -1,0 +1,81 @@
+name: Site checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-static-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate required site files and HTML metadata
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import sys
+
+          required = ["index.html", "privacy.html", "terms.html", "robots.txt", "_headers"]
+          missing = [name for name in required if not Path(name).is_file()]
+          if missing:
+              print("Missing required files:", ", ".join(missing))
+              sys.exit(1)
+
+          class MetadataParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.title_open = False
+                  self.title = ""
+                  self.meta = {}
+                  self.viewport = False
+
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "title":
+                      self.title_open = True
+                  if tag == "meta":
+                      key = attrs.get("name", "").lower()
+                      if key:
+                          self.meta[key] = attrs.get("content", "")
+                      if attrs.get("name", "").lower() == "viewport":
+                          self.viewport = True
+
+              def handle_endtag(self, tag):
+                  if tag == "title":
+                      self.title_open = False
+
+              def handle_data(self, data):
+                  if self.title_open:
+                      self.title += data
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          parser = MetadataParser()
+          parser.feed(html)
+          errors = []
+          if not parser.title.strip():
+              errors.append("index.html is missing a page title")
+          if not parser.meta.get("description", "").strip():
+              errors.append("index.html is missing a meta description")
+          if not parser.viewport:
+              errors.append("index.html is missing viewport metadata")
+          if "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead" not in html:
+              errors.append("Lead submission endpoint is missing from index.html")
+          if "privacy.html" not in html or "terms.html" not in html:
+              errors.append("Privacy/Terms links are missing from index.html")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          print("Static site checks passed.")
+          print("Title:", parser.title.strip())
+          print("Required files and lead endpoint are present.")
+          PY
