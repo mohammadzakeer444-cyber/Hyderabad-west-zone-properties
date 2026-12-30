@@ -16,14 +16,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Validate required site files and HTML metadata
+      - name: Validate website, CRM privacy controls and security headers
         run: |
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
           import sys
 
-          required = ["index.html", "privacy.html", "terms.html", "robots.txt", "_headers"]
+          required = ["index.html", "crm.html", "privacy.html", "terms.html", "robots.txt", "_headers"]
           missing = [name for name in required if not Path(name).is_file()]
           if missing:
               print("Missing required files:", ", ".join(missing))
@@ -35,7 +35,6 @@ jobs:
                   self.title_open = False
                   self.title = ""
                   self.meta = {}
-                  self.viewport = False
 
               def handle_starttag(self, tag, attrs):
                   attrs = dict(attrs)
@@ -45,8 +44,6 @@ jobs:
                       key = attrs.get("name", "").lower()
                       if key:
                           self.meta[key] = attrs.get("content", "")
-                      if attrs.get("name", "").lower() == "viewport":
-                          self.viewport = True
 
               def handle_endtag(self, tag):
                   if tag == "title":
@@ -56,26 +53,44 @@ jobs:
                   if self.title_open:
                       self.title += data
 
-          html = Path("index.html").read_text(encoding="utf-8")
-          parser = MetadataParser()
-          parser.feed(html)
           errors = []
+          site = Path("index.html").read_text(encoding="utf-8")
+          parser = MetadataParser()
+          parser.feed(site)
           if not parser.title.strip():
               errors.append("index.html is missing a page title")
           if not parser.meta.get("description", "").strip():
               errors.append("index.html is missing a meta description")
-          if not parser.viewport:
+          if not parser.meta.get("viewport", "").strip():
               errors.append("index.html is missing viewport metadata")
-          if "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead" not in html:
+          if "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead" not in site:
               errors.append("Lead submission endpoint is missing from index.html")
-          if "privacy.html" not in html or "terms.html" not in html:
+          if "privacy.html" not in site or "terms.html" not in site:
               errors.append("Privacy/Terms links are missing from index.html")
+          if 'id="consent"' not in site or 'id="website"' not in site:
+              errors.append("Lead form consent or honeypot field is missing")
+
+          crm = Path("crm.html").read_text(encoding="utf-8")
+          crm_parser = MetadataParser()
+          crm_parser.feed(crm)
+          if not crm_parser.meta.get("robots", "").replace(" ", "").lower() == "noindex,nofollow,noarchive":
+              errors.append("CRM page must declare noindex,nofollow,noarchive")
+          if "SUPABASE_SERVICE_ROLE_KEY" in crm:
+              errors.append("CRM must never contain the Supabase service-role key")
+
+          robots = Path("robots.txt").read_text(encoding="utf-8")
+          if "Disallow: /crm.html" not in robots:
+              errors.append("robots.txt must disallow the private CRM page")
+
+          headers = Path("_headers").read_text(encoding="utf-8")
+          for required_header in ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Content-Security-Policy:", "/crm.html", "X-Robots-Tag: noindex, nofollow, noarchive", "Cache-Control: no-store"]:
+              if required_header not in headers:
+                  errors.append("Missing security header/config: " + required_header)
 
           if errors:
-              print("\n".join(errors))
+              print("\\n".join(errors))
               sys.exit(1)
 
-          print("Static site checks passed.")
+          print("Static site, CRM privacy and security configuration checks passed.")
           print("Title:", parser.title.strip())
-          print("Required files and lead endpoint are present.")
           PY
