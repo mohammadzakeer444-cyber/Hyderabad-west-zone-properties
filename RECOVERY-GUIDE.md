@@ -48,3 +48,18 @@ A full, restorable database backup needs to be created periodically with the Sup
 ## 6. Android app
 
 The Android app is an optional shortcut to the cloud CRM. Losing or uninstalling it does not delete cloud leads. If the APK is unavailable, use the Admin CRM browser link above; the app can be rebuilt from the private GitHub Actions workflow.
+
+## 7. Scheduled encrypted database backup (setup required once)
+
+A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It exports roles, schema, and database data, encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days.
+
+**It is not active until two GitHub Actions secrets are configured:**
+
+1. `SUPABASE_DB_URL`: the database connection string copied from the Supabase Dashboard's Connect panel. Use the direct database connection string when available; if network restrictions prevent it, use the session pooler connection string. This contains the database password and must never be pasted into chat or committed to Git.
+2. `BACKUP_ENCRYPTION_PASSPHRASE`: a long, unique passphrase (at least 32 random characters) used to encrypt the backup. Save it in a password manager and a separate secure recovery location. If it is lost, the encrypted backups cannot be decrypted.
+
+To add them, open the GitHub repository, go to **Settings → Secrets and variables → Actions → New repository secret**, and add each name and value separately. Do not put either value in a source file, issue, commit, or chat message.
+
+The repository is currently public. The workflow uploads only the AES-256 encrypted archive, never the plaintext SQL files. Anyone may be able to download a public-repository Actions artifact, so encryption and a strong secret passphrase are essential. Making the repository private is recommended for source-code privacy too.
+
+**Coverage limitation:** Supabase CLI dumps include roles, custom schema, and data, but do not automatically preserve every Supabase-managed configuration, Vault secret, Storage object binary, or Edge Function deployment. Keep this repository's source code and Edge Function code backed up separately. This workflow is a database recovery layer, not a one-click full-project clone.
