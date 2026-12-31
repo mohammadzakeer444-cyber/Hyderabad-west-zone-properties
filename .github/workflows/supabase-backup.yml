@@ -25,8 +25,8 @@ jobs:
         run: |
           if [[ -z "$SUPABASE_DB_URL" || -z "$BACKUP_ENCRYPTION_PASSPHRASE" ]]; then
             echo 'Missing repository Actions secrets: SUPABASE_DB_URL and/or BACKUP_ENCRYPTION_PASSPHRASE.'
-            echo 'Backup skipped; configure SUPABASE_DB_URL and BACKUP_ENCRYPTION_PASSPHRASE in repository Actions secrets.'
-            exit 0
+            echo 'Backup NOT created. Configure SUPABASE_DB_URL and BACKUP_ENCRYPTION_PASSPHRASE in repository Actions secrets.'
+            exit 1
           fi
       - name: Install Supabase CLI
         if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
