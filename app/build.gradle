@@ -1,5 +1,18 @@
 plugins { id 'com.android.application' }
 
+def signingValues = [
+    store: System.getenv('ANDROID_KEYSTORE_BASE64'),
+    storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('ANDROID_KEY_PASSWORD')
+]
+def hasReleaseSigning = signingValues.values().every { it != null && !it.trim().isEmpty() }
+def signingFile = file("$buildDir/secure-signing.jks")
+if (hasReleaseSigning) {
+    signingFile.parentFile.mkdirs()
+    signingFile.bytes = java.util.Base64.decoder.decode(signingValues.store)
+}
+
 android {
     namespace 'com.hyderabadwestzone.propertyleads'
     compileSdk 35
@@ -9,5 +22,21 @@ android {
         targetSdk 35
         versionCode 1
         versionName '1.0'
+    }
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile signingFile
+                storePassword signingValues.storePassword
+                keyAlias signingValues.keyAlias
+                keyPassword signingValues.keyPassword
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.release
+                minifyEnabled false
+            }
+        }
     }
 }
