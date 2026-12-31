@@ -47,7 +47,7 @@ A full, restorable database backup needs to be created periodically with the Sup
 
 ## 6. Android app
 
-The Android app is an optional shortcut to the cloud CRM. Losing or uninstalling it does not delete cloud leads. If the APK is unavailable, use the Admin CRM browser link above; the app can be rebuilt from the GitHub Actions workflow.
+The Android app is a lightweight WebView shortcut that opens the cloud-hosted Admin CRM; it is not a standalone offline CRM. It needs an internet connection to load and use the CRM. Losing or uninstalling it does not delete cloud leads. The app manifest disables Android app-data backup, so do not rely on phone-to-phone app restore for CRM records or login state. If the APK is unavailable, use the Admin CRM browser link above on any device; the app can be rebuilt from the GitHub Actions workflow. Sign in again on a replacement device using the existing admin account.
 
 ## 7. Scheduled encrypted database backup (setup required once)
 
