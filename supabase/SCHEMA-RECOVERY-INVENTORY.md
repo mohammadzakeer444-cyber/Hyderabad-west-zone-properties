@@ -100,7 +100,7 @@ No triggers were returned by the information_schema trigger inventory for public
 ## Live application integration (separate from schema)
 
 - Edge Function `submit-property-lead`: ACTIVE, version 4, `verify_jwt=false`; validates public enquiry and persists using service role. Browser CORS is restricted to the current Cloudflare Workers origin. Source is tracked at `supabase/functions/submit-property-lead/index.ts`.
-- Edge Function `crm-partner-admin`: ACTIVE, version 5, `verify_jwt=false`; verifies caller session and admin role itself before service-role partner management. Its deployed source is not yet tracked in GitHub.
+- Edge Function `crm-partner-admin`: ACTIVE, version 6, `verify_jwt=false`; verifies caller session and admin role itself before service-role partner management. Browser CORS is restricted to the current Cloudflare Workers origin. Deployed source is tracked at `supabase/functions/crm-partner-admin/index.ts`.
 - Edge Function source and secrets must be separately preserved/redeployed; they are not restored by this SQL inventory.
 - Supabase Auth users/settings, OAuth/SMTP, Storage objects, DNS/custom domains, Edge Function secrets, Vault values, and other managed configuration are outside this inventory.
 
