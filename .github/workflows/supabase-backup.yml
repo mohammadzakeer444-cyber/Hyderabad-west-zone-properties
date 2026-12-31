@@ -28,7 +28,9 @@ jobs:
             exit 1
           fi
       - name: Install Supabase CLI
-        run: npm install --global supabase@latest
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
       - name: Export roles, schema, and database data
         shell: bash
         run: |
