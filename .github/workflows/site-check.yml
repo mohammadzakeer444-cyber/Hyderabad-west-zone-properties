@@ -157,7 +157,7 @@ jobs:
           if "Partner Portal Login" not in partner:
               errors.append("Partner CRM login heading must identify the Partner Portal")
           for page_name, page_source in [("website", site), ("Admin CRM", crm), ("Partner CRM", partner)]:
-              if any("\\u0900" <= char <= "\\u097f" for char in page_source):
+              if any("\u0900" <= char <= "\u097f" for char in page_source):
                   errors.append(page_name + " must use English customer-facing interface text")
           if partner_parser.meta.get("robots", "").replace(" ", "").lower() != "noindex,nofollow,noarchive":
               errors.append("Partner CRM page must declare noindex,nofollow,noarchive")
