@@ -63,6 +63,20 @@ jobs:
               errors.append("index.html is missing a meta description")
           if not parser.meta.get("viewport", "").strip():
               errors.append("index.html is missing viewport metadata")
+          import json
+          import re
+          schema_match = re.search(r'<script type="application/ld\+json">(.*?)</script>', site, re.DOTALL)
+          if not schema_match:
+              errors.append("Real estate business structured data is missing")
+          else:
+              try:
+                  schema = json.loads(schema_match.group(1))
+                  if schema.get("@type") != "RealEstateAgent":
+                      errors.append("Structured data must identify the business as a RealEstateAgent")
+                  if not schema.get("name") or not schema.get("telephone") or not schema.get("areaServed"):
+                      errors.append("Real estate structured data is missing required business details")
+              except json.JSONDecodeError:
+                  errors.append("Real estate structured data contains invalid JSON")
           if "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead" not in site:
               errors.append("Lead submission endpoint is missing from index.html")
           save_gate = "if(!response.ok||!result.ok) throw new Error" in site
