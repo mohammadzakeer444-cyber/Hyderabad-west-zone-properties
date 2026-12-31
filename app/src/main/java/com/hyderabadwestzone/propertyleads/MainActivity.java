@@ -1,13 +1,18 @@
 package com.hyderabadwestzone.propertyleads;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.SslErrorHandler;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+import android.webkit.URLUtil;
 import android.net.http.SslError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -107,6 +112,35 @@ public class MainActivity extends Activity {
                 } else if ("https".equalsIgnoreCase(uri.getScheme()) || "tel".equalsIgnoreCase(uri.getScheme())) {
                     openExternal(uri);
                 }
+            }
+        });
+
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            Uri downloadUri = Uri.parse(url);
+            if (!"https".equalsIgnoreCase(downloadUri.getScheme()) || !HOST.equalsIgnoreCase(downloadUri.getHost())) {
+                Toast.makeText(this, "Only secure CRM downloads are allowed.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            try {
+                String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                fileName = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+                if (fileName.isEmpty()) fileName = "crm-backup.csv";
+                DownloadManager.Request request = new DownloadManager.Request(downloadUri);
+                String cookies = CookieManager.getInstance().getCookie(url);
+                if (cookies != null && !cookies.isEmpty()) request.addRequestHeader("Cookie", cookies);
+                if (userAgent != null && !userAgent.isEmpty()) request.addRequestHeader("User-Agent", userAgent);
+                if (mimeType != null && !mimeType.isEmpty()) request.setMimeType(mimeType);
+                request.setTitle(fileName);
+                request.setDescription("Downloading CRM backup");
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setAllowedOverMetered(true);
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (manager == null) throw new IllegalStateException("Download service unavailable");
+                manager.enqueue(request);
+                Toast.makeText(this, "CRM backup download started.", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Unable to start download. Please try again.", Toast.LENGTH_LONG).show();
             }
         });
 
