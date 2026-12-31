@@ -24,6 +24,23 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+      - name: Audit Android WebView and app security settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest="app/src/main/AndroidManifest.xml"
+          activity="app/src/main/java/com/hyderabadwestzone/propertyleads/MainActivity.java"
+          gradle_file="app/build.gradle"
+          grep -q 'android:usesCleartextTraffic="false"' "$manifest"
+          grep -q 'android:allowBackup="false"' "$manifest"
+          grep -q 'settings.setAllowFileAccess(false)' "$activity"
+          grep -q 'settings.setAllowContentAccess(false)' "$activity"
+          grep -q 'WebSettings.MIXED_CONTENT_NEVER_ALLOW' "$activity"
+          grep -q 'handler.cancel()' "$activity"
+          grep -q 'HOST.equalsIgnoreCase(page.getHost())' "$activity"
+          grep -q '("/crm.html".equals(path) || "/partner.html".equals(path))' "$activity"
+          grep -q 'minSdk 23' "$gradle_file"
+          echo "Android manifest, WebView transport, SSL and CSV bridge checks passed."
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
