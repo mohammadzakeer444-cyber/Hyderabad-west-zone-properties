@@ -2,6 +2,18 @@ name: Live website and CRM availability
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'crm.html'
+      - 'partner.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - '_headers'
+      - '.github/workflows/live-availability.yml'
   schedule:
     - cron: '23 * * * *'
 
