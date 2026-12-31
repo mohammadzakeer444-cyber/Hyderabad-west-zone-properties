@@ -80,10 +80,10 @@ jobs:
           if "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead" not in site:
               errors.append("Lead submission endpoint is missing from index.html")
           save_gate = "if(!response.ok||!result.ok) throw new Error" in site
-          whatsapp_after_save = site.find("if(!response.ok||!result.ok)") < site.find("wa.location.href=")
-          closes_whatsapp_on_error = "if(wa) wa.close();" in site
-          if not save_gate or not whatsapp_after_save or not closes_whatsapp_on_error:
-              errors.append("Lead form must confirm database save before opening WhatsApp and close WhatsApp on save failure")
+          whatsapp_same_tab = "window.location.assign(waUrl)" in site
+          whatsapp_after_save = site.find("if(!response.ok||!result.ok)") < site.find("window.location.assign(waUrl)")
+          if not save_gate or not whatsapp_same_tab or not whatsapp_after_save:
+              errors.append("Lead form must confirm database save before redirecting to WhatsApp in the same tab")
           if "privacy.html" not in site or "terms.html" not in site:
               errors.append("Privacy/Terms links are missing from index.html")
           if 'id="consent"' not in site or 'id="website"' not in site:
