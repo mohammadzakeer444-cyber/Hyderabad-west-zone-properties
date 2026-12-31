@@ -207,10 +207,18 @@ jobs:
               if "GITHUB_RUN_NUMBER" not in gradle or "versionCode = androidVersionCode" not in gradle:
                   errors.append("Android app updates must use increasing version codes")
 
+          migration_path = Path("supabase/migrations/20261231173510_revoke_legacy_public_partner_table_access.sql")
+          if not migration_path.is_file():
+              errors.append("CRM partner-table hardening migration is missing from version control")
+          else:
+              migration = migration_path.read_text(encoding="utf-8").lower()
+              if "revoke all on table public.crm_partners from anon, authenticated, public;" not in " ".join(migration.split()):
+                  errors.append("Legacy public partner-table access migration is missing its required REVOKE statement")
+
           if errors:
               print("\\n".join(errors))
               sys.exit(1)
 
-          print("Static site, CRM privacy, Android recovery and security configuration checks passed.")
+          print("Static site, CRM privacy, Android recovery, database migration and security configuration checks passed.")
           print("Title:", parser.title.strip())
           PY
