@@ -106,7 +106,8 @@ The production database currently records 16 applied migrations, while the GitHu
 
 The three migration files currently tracked in GitHub are:
 - `20261231173510_revoke_legacy_public_partner_table_access.sql`
-- `20261231191906_grant_lead_status_column_update.sql`\n- `20261231203230_make_crm_role_rpc_security_invoker.sql`
+- `20261231191906_grant_lead_status_column_update.sql`
+- `20261231203230_make_crm_role_rpc_security_invoker.sql`
 
 The production migration ledger also contains two entries with the same migration name, `grant_lead_status_column_update`, under versions `20261231191805` and `20261231191906`. Preserve the ledger as-is until a reviewed reconciliation plan is prepared; do not delete migration records merely to make the list look tidy.
 
@@ -137,7 +138,7 @@ The public `crm_current_role()` RPC was changed from `SECURITY DEFINER` to `SECU
 After the change, the Supabase security checks no longer reported the earlier warning for an authenticated SECURITY DEFINER CRM role function. The leaked-password protection warning remains; it must be enabled in the Supabase Auth dashboard when available. No customer lead or partner account was created for this change.
 
 
-## 12. Security and migration follow-up (verified 1 January 2027)
+## 15. Security and migration follow-up (verified 1 January 2027)
 
 A follow-up security migration, `20261231203230_make_crm_role_rpc_security_invoker.sql`, is now applied to production and tracked in GitHub. It changes `public.crm_current_role()` to `SECURITY INVOKER`, grants authenticated users read access to the two private CRM access tables (which retain their existing row-level security policies), and limits function execution to authenticated and service_role. The Supabase security advisor no longer reports the prior authenticated SECURITY DEFINER warning. The remaining warning at the time of this check is that leaked-password protection is disabled in Supabase Auth; this is a Dashboard Auth setting and was not changed.
 
