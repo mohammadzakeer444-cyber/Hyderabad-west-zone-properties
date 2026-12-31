@@ -62,7 +62,7 @@ To add them, open the GitHub repository, go to **Settings → Secrets and variab
 
 The repository is currently public. The workflow uploads only the AES-256 encrypted archive, never the plaintext SQL files. Anyone may be able to download a public-repository Actions artifact, so encryption and a strong secret passphrase are essential. Making the repository private is recommended for source-code privacy too.
 
-**Coverage limitation:** Supabase CLI dumps include roles, custom schema, and data, but do not automatically preserve every Supabase-managed configuration, Vault secret, Storage object binary, or Edge Function deployment. Keep this repository's source code and Edge Function code backed up separately. This workflow is a database recovery layer, not a one-click full-project clone.
+**Coverage limitation:** Supabase CLI dumps include custom database roles, custom schema, and data from the schemas included in the dump. Supabase-managed schemas such as `auth` and `storage` are excluded, so Auth users, Storage metadata, and Storage object binaries are not covered by this workflow. It also does not preserve every Supabase-managed configuration, Vault secret, or Edge Function deployment/secrets. Keep this repository's source code and Edge Function code backed up separately. This workflow is a database recovery layer, not a one-click full-project clone.
 
 
 ## 8. Restore procedure (for an emergency, on a separate project first)
