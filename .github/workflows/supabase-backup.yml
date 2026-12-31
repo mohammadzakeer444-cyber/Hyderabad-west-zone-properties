@@ -47,10 +47,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Keep plaintext artifacts off the upload path and clean them even if a later command fails.
+          cleanup() { rm -f roles.sql schema.sql data.sql supabase-backup.tar.gz supabase-backup-verify.tar.gz; }
+          trap cleanup EXIT
           tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql
           gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
           test -s supabase-backup.tar.gz.gpg
-          rm -f roles.sql schema.sql data.sql supabase-backup.tar.gz
+          # Verify the ciphertext decrypts with the configured passphrase and the archive is readable before upload.
+          gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
+          tar -tzf supabase-backup-verify.tar.gz | grep -Fxq roles.sql
+          tar -tzf supabase-backup-verify.tar.gz | grep -Fxq schema.sql
+          tar -tzf supabase-backup-verify.tar.gz | grep -Fxq data.sql
+          test -s supabase-backup.tar.gz.gpg
       - name: Upload encrypted off-device backup
         if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
         uses: actions/upload-artifact@v4
