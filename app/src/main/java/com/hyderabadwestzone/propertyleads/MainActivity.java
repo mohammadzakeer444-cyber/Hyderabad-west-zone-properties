@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://hyderabad-west-zone-properties.mohammadzakeer444.workers.dev/crm.html";
     private static final String HOST = "hyderabad-west-zone-properties.mohammadzakeer444.workers.dev";
     private WebView webView;
+    private volatile String currentPageUrl = "";
     private ProgressBar progress;
     private LinearLayout errorPanel;
 
@@ -169,6 +170,8 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                Uri pageUri = Uri.parse(url);
+                currentPageUrl = "https".equalsIgnoreCase(pageUri.getScheme()) && HOST.equalsIgnoreCase(pageUri.getHost()) ? url : "";
                 errorPanel.setVisibility(View.GONE);
                 progress.setVisibility(View.VISIBLE);
             }
@@ -194,12 +197,12 @@ public class MainActivity extends Activity {
 
     private final class CsvDownloadBridge {
         @JavascriptInterface
-        public boolean saveCsv(String encoded, String requestedName, String sourcePage) {
+        public boolean saveCsv(String encoded, String requestedName) {
             try {
                 if (encoded == null || encoded.length() > 16 * 1024 * 1024 || webView == null) {
                     throw new IllegalArgumentException("Invalid CSV data");
                 }
-                Uri page = Uri.parse(sourcePage == null ? "" : sourcePage);
+                Uri page = Uri.parse(currentPageUrl);
                 String path = page.getPath() == null ? "" : page.getPath();
                 if (!"https".equalsIgnoreCase(page.getScheme()) || !HOST.equalsIgnoreCase(page.getHost())
                         || !("/crm.html".equals(path) || "/partner.html".equals(path))) {
