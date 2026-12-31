@@ -214,6 +214,27 @@ jobs:
               if "GITHUB_RUN_NUMBER" not in gradle or "versionCode = androidVersionCode" not in gradle:
                   errors.append("Android app updates must use increasing version codes")
 
+          deploy_workflow_path = Path(".github/workflows/deploy-cloudflare.yml")
+          backup_workflow_path = Path(".github/workflows/supabase-backup.yml")
+          apk_workflow_path = Path(".github/workflows/android-apk.yml")
+          if not deploy_workflow_path.is_file() or not backup_workflow_path.is_file() or not apk_workflow_path.is_file():
+              errors.append("Deployment, encrypted backup or Android build workflow is missing")
+          else:
+              deploy_workflow = deploy_workflow_path.read_text(encoding="utf-8")
+              backup_workflow = backup_workflow_path.read_text(encoding="utf-8")
+              apk_workflow = apk_workflow_path.read_text(encoding="utf-8")
+              for required in ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "wrangler-action@v4", "wranglerVersion: \"4.177.0\""]:
+                  if required not in deploy_workflow:
+                      errors.append("Cloudflare deploy workflow is missing " + required)
+              for required in ["SUPABASE_DB_URL", "BACKUP_ENCRYPTION_PASSPHRASE", "--symmetric", "AES256", "retention-days: 90", "exit 0"]:
+                  if required not in backup_workflow:
+                      errors.append("Encrypted backup workflow is missing " + required)
+              if "SUPABASE_DB_URL" in backup_workflow and "SUPABASE_SERVICE_ROLE_KEY:" in backup_workflow:
+                  errors.append("Database backup workflow must not expose a service-role key as a workflow variable")
+              for required in ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "assembleRelease", "assembleDebug"]:
+                  if required not in apk_workflow:
+                      errors.append("Android APK workflow is missing " + required)
+
           migration_path = Path("supabase/migrations/20261231173510_revoke_legacy_public_partner_table_access.sql")
           if not migration_path.is_file():
               errors.append("CRM partner-table hardening migration is missing from version control")
