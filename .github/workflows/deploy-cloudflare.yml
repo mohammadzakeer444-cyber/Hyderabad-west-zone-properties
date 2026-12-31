@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy static assets and Worker configuration
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           wranglerVersion: "4.177.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
