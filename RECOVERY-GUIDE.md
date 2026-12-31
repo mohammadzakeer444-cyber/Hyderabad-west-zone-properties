@@ -27,7 +27,7 @@ After signing in as Admin, load the enquiries and select CRM Backup CSV. Store t
 
 The CSV contains customer personal information. Restrict access. Do not put it in a public GitHub repository, public folder, or group chat.
 
-Important: this CSV is a copy of lead rows only, not a full Supabase database backup. The scheduled Supabase CLI workflow separately exports roles, schema, and database data. The data dump includes Auth user records (`auth.users`) and Storage metadata (such as bucket/object rows), even though Supabase-managed schema definitions are not recreated by the schema dump. The actual uploaded Storage files (images/documents) are separate and are **not** included in this SQL archive. Auth/SMTP/OAuth provider settings, custom policies or triggers on managed schemas, Edge Function deployments/secrets, and Storage object binaries need separate recovery. The CRM currently has no CSV restore/import button.
+Important: this CSV is a copy of lead rows only, not a full Supabase database backup. The scheduled Supabase CLI workflow separately exports roles, schema, and database data. The Supabase CLI `db dump` excludes Supabase-managed schemas, including `auth` and `storage`, and extension-managed schemas. Therefore this SQL archive does **not** include Auth user records (`auth.users`), Storage metadata, or uploaded Storage object files. These must be handled separately using Supabase-supported export/recovery methods. Do not assume that this archive alone can recreate user accounts, Storage buckets, or uploaded files. Auth/SMTP/OAuth provider settings, custom policies or triggers on managed schemas, Edge Function deployments/secrets, and Storage object binaries need separate recovery. The CRM currently has no CSV restore/import button.
 
 ## 4. Website and source-code recovery
 
@@ -51,7 +51,7 @@ The Android app is a lightweight WebView shortcut that opens the cloud-hosted Ad
 
 ## 7. Scheduled encrypted database backup (setup required once)
 
-A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports database roles, schema, and data (excluding the listed vector/analytics bucket tables), encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days. The data dump includes `auth.users` and Storage metadata; it does not include the actual uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
+A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports database roles, schema, and data (excluding the listed vector/analytics bucket tables), encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days. The CLI dump excludes Supabase-managed schemas such as `auth` and `storage`; it therefore does not include `auth.users`, Storage metadata, or uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
 
 **It is not active until two GitHub Actions secrets are configured:**
 
