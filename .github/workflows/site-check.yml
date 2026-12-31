@@ -166,10 +166,32 @@ jobs:
               if required_header not in headers:
                   errors.append("Missing security header/config: " + required_header)
 
+          manifest_path = Path("app/src/main/AndroidManifest.xml")
+          activity_path = Path("app/src/main/java/com/hyderabadwestzone/propertyleads/MainActivity.java")
+          gradle_path = Path("app/build.gradle")
+          if not manifest_path.is_file() or not activity_path.is_file() or not gradle_path.is_file():
+              errors.append("Android app source or manifest is missing")
+          else:
+              manifest = manifest_path.read_text(encoding="utf-8")
+              activity = activity_path.read_text(encoding="utf-8")
+              gradle = gradle_path.read_text(encoding="utf-8")
+              if 'android:allowBackup="false"' not in manifest:
+                  errors.append("Android app must not back up local app state as the source of CRM data")
+              if 'android:usesCleartextTraffic="false"' not in manifest:
+                  errors.append("Android app must block cleartext network traffic")
+              if 'android.permission.INTERNET' not in manifest:
+                  errors.append("Android app must declare internet access for cloud CRM use")
+              if "https://hyderabad-west-zone-properties.mohammadzakeer444.workers.dev/crm.html" not in activity:
+                  errors.append("Android app must open the cloud-hosted Admin CRM")
+              if "onReceivedSslError" not in activity or "handler.cancel()" not in activity:
+                  errors.append("Android app must reject invalid TLS certificates")
+              if "GITHUB_RUN_NUMBER" not in gradle or "versionCode = androidVersionCode" not in gradle:
+                  errors.append("Android app updates must use increasing version codes")
+
           if errors:
               print("\\n".join(errors))
               sys.exit(1)
 
-          print("Static site, CRM privacy and security configuration checks passed.")
+          print("Static site, CRM privacy, Android recovery and security configuration checks passed.")
           print("Title:", parser.title.strip())
           PY
