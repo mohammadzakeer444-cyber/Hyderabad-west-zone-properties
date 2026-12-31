@@ -1,0 +1,19 @@
+{
+  "name": "Hyderabad West Zone Properties CRM",
+  "short_name": "HWZP CRM",
+  "description": "Secure lead CRM for authorized admin and partners.",
+  "start_url": "/crm.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fb",
+  "theme_color": "#081d3b",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
