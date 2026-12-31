@@ -51,7 +51,7 @@ The Android app is an optional shortcut to the cloud CRM. Losing or uninstalling
 
 ## 7. Scheduled encrypted database backup (setup required once)
 
-A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It exports roles, schema, and database data, encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days.
+A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It uses the current Supabase CLI unattended confirmation flag, exports roles, schema, and database data (excluding Supabase-managed vector and analytics bucket tables), encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days.
 
 **It is not active until two GitHub Actions secrets are configured:**
 
