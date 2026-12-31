@@ -32,18 +32,16 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
  const phone=v('phone').replace(/\s+/g,'');
  if(!/^([+]91[- ]?)?[6-9][0-9]{9}$/.test(phone)){status.textContent='Kripya sahi Indian mobile number daalein.';return;}
  const payload={full_name:v('name'),phone,intent:v('intent'),property_category:v('category'),preferred_location:v('location'),budget:v('budget'),size_requirement:v('size'),buying_timeline:v('timeline'),site_visit_preference:v('visit'),notes:v('notes'),consent:document.getElementById('consent').checked,website:v('website')};
- const wa=window.open('about:blank','_blank');
  button.disabled=true;button.textContent='Enquiry save ho rahi hai...';status.textContent='Aapki enquiry surakshit tareeke se save ho rahi hai. Kripya intezaar karein.';
  try{
   const response=await fetch('https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_Gftffq2j8rNImt4FbKrcdg_oNMaYx7-'},body:JSON.stringify(payload)});
   const result=await response.json();
   if(!response.ok||!result.ok) throw new Error(result.error||'Save failed');
   const msg=['NEW WEBSITE LEAD','Intent: '+payload.intent,'Name: '+payload.full_name,'Phone: '+payload.phone,'Category: '+payload.property_category,'Location: '+payload.preferred_location,'Budget: '+payload.budget,'Size: '+payload.size_requirement,'Buying timeline: '+payload.buying_timeline,'Site visit: '+payload.site_visit_preference,'Requirements: '+payload.notes].join('\n');
-  const waUrl='https://wa.me/919640186919?text='+encodeURIComponent(msg); if(wa&&!wa.closed){wa.location.href=waUrl;}else{window.location.href=waUrl;}
+  const waUrl='https://wa.me/919640186919?text='+encodeURIComponent(msg); window.location.assign(waUrl);
   status.textContent='Shukriya! Aapki enquiry surakshit tareeke se save ho gayi hai. Aap chahein to team ko WhatsApp message bhi bhej sakte hain.';
   form.reset();
  }catch(err){
-  if(wa) wa.close();
   status.textContent='Aapki enquiry save nahi ho paayi. Dobara koshish karein ya seedha WhatsApp par sampark karein.';
  }finally{button.disabled=false;button.textContent='Property Enquiry WhatsApp par bhejein →';}
 });
