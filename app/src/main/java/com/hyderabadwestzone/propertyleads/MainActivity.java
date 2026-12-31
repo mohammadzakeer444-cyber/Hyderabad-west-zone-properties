@@ -3,9 +3,17 @@ package com.hyderabadwestzone.propertyleads;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Intent;
+import android.content.ContentValues;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import java.io.OutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
@@ -75,6 +83,7 @@ public class MainActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
+        webView.addJavascriptInterface(new CsvDownloadBridge(), "AndroidDownloads");
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -181,6 +190,62 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState == null) loadHome();
         else webView.restoreState(savedInstanceState);
+    }
+
+    private final class CsvDownloadBridge {
+        @JavascriptInterface
+        public boolean saveCsv(String encoded, String requestedName) {
+            try {
+                if (encoded == null || encoded.length() > 16 * 1024 * 1024 || webView == null) {
+                    throw new IllegalArgumentException("Invalid CSV data");
+                }
+                Uri page = Uri.parse(webView.getUrl() == null ? "" : webView.getUrl());
+                String path = page.getPath() == null ? "" : page.getPath();
+                if (!"https".equalsIgnoreCase(page.getScheme()) || !HOST.equalsIgnoreCase(page.getHost())
+                        || !("/crm.html".equals(path) || "/partner.html".equals(path))) {
+                    throw new SecurityException("CSV export is only allowed from the CRM pages");
+                }
+                String fileName = requestedName == null ? "crm-backup.csv"
+                        : requestedName.replaceAll("[^A-Za-z0-9._-]", "_");
+                if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".csv")) fileName = "crm-backup.csv";
+                byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                if (bytes.length > 12 * 1024 * 1024) throw new IllegalArgumentException("CSV file is too large");
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, "text/csv");
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    values.put(MediaStore.Downloads.IS_PENDING, 1);
+                    Uri target = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (target == null) throw new IllegalStateException("Could not create download file");
+                    try (OutputStream output = getContentResolver().openOutputStream(target)) {
+                        if (output == null) throw new IllegalStateException("Could not open download file");
+                        output.write(bytes);
+                    }
+                    ContentValues ready = new ContentValues();
+                    ready.put(MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(target, ready, null, null);
+                } else {
+                    File directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (directory == null || (!directory.exists() && !directory.mkdirs())) {
+                        throw new IllegalStateException("Download folder unavailable");
+                    }
+                    try (FileOutputStream output = new FileOutputStream(new File(directory, fileName))) {
+                        output.write(bytes);
+                    }
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                                ? "CRM backup saved in Downloads."
+                                : "CRM backup saved in app Downloads storage.",
+                        Toast.LENGTH_LONG).show());
+                return true;
+            } catch (Exception error) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "Unable to save CRM backup. Please try again.", Toast.LENGTH_LONG).show());
+                return false;
+            }
+        }
     }
 
     private void loadHome() {
