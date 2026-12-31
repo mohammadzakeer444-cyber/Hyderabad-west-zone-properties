@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "hyderabad-west-zone-properties",
+  "compatibility_date": "2026-12-31",
+  "assets": {
+    "directory": "."
+  }
+}
