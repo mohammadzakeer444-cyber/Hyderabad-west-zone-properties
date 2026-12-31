@@ -63,3 +63,21 @@ To add them, open the GitHub repository, go to **Settings → Secrets and variab
 The repository is currently public. The workflow uploads only the AES-256 encrypted archive, never the plaintext SQL files. Anyone may be able to download a public-repository Actions artifact, so encryption and a strong secret passphrase are essential. Making the repository private is recommended for source-code privacy too.
 
 **Coverage limitation:** Supabase CLI dumps include roles, custom schema, and data, but do not automatically preserve every Supabase-managed configuration, Vault secret, Storage object binary, or Edge Function deployment. Keep this repository's source code and Edge Function code backed up separately. This workflow is a database recovery layer, not a one-click full-project clone.
+
+
+## 8. Restore procedure (for an emergency, on a separate project first)
+
+The scheduled backup workflow produces three SQL files inside an encrypted archive: roles, schema, and data. It is intentionally not an automatic restore into production.
+
+1. Download the encrypted artifact from the successful **supabase-db-backup** GitHub Actions run.
+2. On a trusted computer, decrypt it using the exact passphrase stored in your password manager:
+   `gpg --decrypt --output supabase-backup.tar.gz supabase-backup.tar.gz.gpg`
+3. Extract the archive:
+   `tar -xzf supabase-backup.tar.gz`
+4. Create or select a separate empty Supabase recovery project. Do not experiment on the live production database.
+5. Restore using a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. Review any Supabase-managed extension, role, or ownership errors and follow the current Supabase restore documentation before proceeding.
+6. Verify table counts, RLS policies, functions, triggers, auth access, and application connectivity in the recovery project before changing any live application configuration.
+
+A database dump alone is not a complete Supabase project restore: authentication users/configuration, Storage object files, Edge Function secrets/deployments, Auth/SMTP settings, OAuth providers, DNS/domains, and other dashboard settings may need separate recovery. Keep the source repository and a secure inventory of project configuration/recovery methods separately. Never overwrite the live database as a test.
+
+Official Supabase backup and restore guide: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
