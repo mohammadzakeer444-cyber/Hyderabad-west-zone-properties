@@ -77,6 +77,8 @@ jobs:
               errors.append("CRM page must declare noindex,nofollow,noarchive")
           if "SUPABASE_SERVICE_ROLE_KEY" in crm:
               errors.append("CRM must never contain the Supabase service-role key")
+          if "allLeads.push(...batch)" not in crm or "'Range-Unit':'items'" not in crm:
+              errors.append("CRM must load lead records using paginated batches")
 
           robots = Path("robots.txt").read_text(encoding="utf-8")
           if "Disallow: /crm.html" not in robots:
