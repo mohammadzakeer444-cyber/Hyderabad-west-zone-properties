@@ -8,3 +8,7 @@
 /crm.html
   X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store
+
+/partner.html
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
