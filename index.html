@@ -39,7 +39,7 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
   const result=await response.json();
   if(!response.ok||!result.ok) throw new Error(result.error||'Save failed');
   const msg=['NEW WEBSITE LEAD','Intent: '+payload.intent,'Name: '+payload.full_name,'Phone: '+payload.phone,'Category: '+payload.property_category,'Location: '+payload.preferred_location,'Budget: '+payload.budget,'Size: '+payload.size_requirement,'Buying timeline: '+payload.buying_timeline,'Site visit: '+payload.site_visit_preference,'Requirements: '+payload.notes].join('\n');
-  if(wa) wa.location.href='https://wa.me/919640186919?text='+encodeURIComponent(msg);
+  const waUrl='https://wa.me/919640186919?text='+encodeURIComponent(msg); if(wa&&!wa.closed){wa.location.href=waUrl;}else{window.location.href=waUrl;}
   status.textContent='Shukriya! Aapki enquiry surakshit tareeke se save ho gayi hai. Aap chahein to team ko WhatsApp message bhi bhej sakte hain.';
   form.reset();
  }catch(err){
