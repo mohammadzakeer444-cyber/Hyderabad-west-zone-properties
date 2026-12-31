@@ -28,14 +28,14 @@ jobs:
             exit 1
           fi
       - name: Install Supabase CLI
-        run: npm install --global supabase
+        run: npm install --global supabase@latest
       - name: Export roles, schema, and database data
         shell: bash
         run: |
           set -euo pipefail
-          supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
-          supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
-          supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only --yes
+          supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql --yes
+          supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics" --yes
           test -s roles.sql && test -s schema.sql && test -s data.sql
       - name: Encrypt database dump before artifact upload
         shell: bash
