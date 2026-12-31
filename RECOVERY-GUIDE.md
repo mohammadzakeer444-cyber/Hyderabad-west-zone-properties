@@ -65,7 +65,16 @@ The repository is currently public. The workflow uploads only the AES-256 encryp
 **Coverage limitation:** The SQL data dump includes Auth user records (`auth.users`) and Storage metadata (including bucket/object rows), but the schema dump does not recreate Supabase-managed schema definitions such as `auth` and `storage`. The actual uploaded Storage object files (photos/documents) are not in the SQL archive and must be backed up separately. Custom policies/triggers added to managed-schema tables, Auth/SMTP/OAuth provider settings, JWT/API configuration, Vault secrets, Edge Function deployments/secrets, and other dashboard settings also need separate recovery. Keep this repository's source code and Edge Function code backed up separately. This workflow is a database recovery layer, not a one-click full-project clone.
 
 
-## 8. Restore procedure (for an emergency, on a separate project first)
+## 8. Cloudflare website deployment (setup required once)
+
+The repository includes an automated Cloudflare deployment workflow at `.github/workflows/deploy-cloudflare.yml`. It uses Wrangler 4 to publish the static website and CRM pages from the `main` branch. A live deployment is not automatic until the following GitHub Actions repository secrets are configured:
+
+1. `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with permission to deploy Workers and edit Worker scripts for the correct account.
+2. `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the existing `hyderabad-west-zone-properties` Worker.
+
+Add each secret under GitHub repository **Settings → Secrets and variables → Actions → New repository secret**. Never paste the API token into chat, source code, commits, or issues. After both are configured, run **Actions → Deploy website to Cloudflare Workers → Run workflow** once, then verify the deployment and the live availability workflow. Until a successful deployment run is recorded, do not assume the latest GitHub source is live.
+
+## 9. Restore procedure (for an emergency, on a separate project first)
 
 The scheduled backup workflow produces three SQL files inside an encrypted archive: roles, schema, and data. It is intentionally not an automatic restore into production.
 
