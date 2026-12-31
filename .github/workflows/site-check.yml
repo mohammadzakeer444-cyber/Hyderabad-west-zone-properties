@@ -166,6 +166,15 @@ jobs:
               if required_header not in headers:
                   errors.append("Missing security header/config: " + required_header)
 
+          assets_ignore_path = Path(".assetsignore")
+          if not assets_ignore_path.is_file():
+              errors.append("Cloudflare static assets ignore file is missing")
+          else:
+              ignored_assets = assets_ignore_path.read_text(encoding="utf-8")
+              for required_pattern in ["app/", "*.gradle", "*.md", "wrangler.jsonc", ".github/", ".gitignore"]:
+                  if required_pattern not in ignored_assets.splitlines():
+                      errors.append("Cloudflare assets ignore must exclude " + required_pattern)
+
           manifest_path = Path("app/src/main/AndroidManifest.xml")
           activity_path = Path("app/src/main/java/com/hyderabadwestzone/propertyleads/MainActivity.java")
           gradle_path = Path("app/build.gradle")
