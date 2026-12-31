@@ -283,6 +283,15 @@ jobs:
               if 'consume_property_lead_rate_limit' not in lead_function or 'status: 429' not in lead_function:
                   errors.append("Lead intake Edge Function must enforce phone-based rate limiting")
 
+          admin_function_path = Path("supabase/functions/crm-partner-admin/index.ts")
+          if not admin_function_path.is_file():
+              errors.append("CRM partner administration Edge Function source is missing")
+          else:
+              admin_function = admin_function_path.read_text(encoding="utf-8")
+              for required in ['const allowedOrigin =', '"Access-Control-Allow-Origin":allowedOrigin', 'origin!==allowedOrigin', '/auth/v1/user', '/rest/v1/rpc/crm_current_role', 'roleRes.json()!=="admin"', 'SUPABASE_SERVICE_ROLE_KEY', 'crm_admin_manage_partner', 'crm_admin_assign_lead']:
+                  if required not in admin_function:
+                      errors.append("CRM partner administration Edge Function is missing " + required)
+
           if errors:
               print("\\n".join(errors))
               sys.exit(1)
