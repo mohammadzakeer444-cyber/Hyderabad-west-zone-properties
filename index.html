@@ -38,9 +38,13 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
   const result=await response.json();
   if(!response.ok||!result.ok) throw new Error(result.error||'Save failed');
   const msg=['NEW WEBSITE LEAD','Intent: '+payload.intent,'Name: '+payload.full_name,'Phone: '+payload.phone,'Category: '+payload.property_category,'Location: '+payload.preferred_location,'Budget: '+payload.budget,'Size: '+payload.size_requirement,'Buying timeline: '+payload.buying_timeline,'Site visit: '+payload.site_visit_preference,'Requirements: '+payload.notes].join('\n');
-  const waUrl='https://wa.me/919640186919?text='+encodeURIComponent(msg); window.location.assign(waUrl);
-  status.textContent='Thank you! Your enquiry has been saved securely. You may also send the team a WhatsApp message if you wish.';
+  const waUrl='https://wa.me/919640186919?text='+encodeURIComponent(msg);
+  status.replaceChildren(document.createTextNode('Thank you! Your enquiry has been saved securely. Your reference is recorded. '));
+  const waLink=document.createElement('a');waLink.href=waUrl;waLink.target='_blank';waLink.rel='noopener noreferrer';waLink.textContent='Tap here to send the details on WhatsApp';waLink.style.cssText='display:inline-block;margin-top:8px;color:#087443;font-weight:bold;text-decoration:underline';
+  status.appendChild(waLink);
   form.reset();
+  const waWindow=window.open(waUrl,'_blank','noopener,noreferrer');
+  if(!waWindow){status.appendChild(document.createTextNode(' If WhatsApp did not open automatically, use the link above.'));}
  }catch(err){
   status.textContent='Your enquiry could not be saved. Please try again or contact us directly on WhatsApp.';
  }finally{button.disabled=false;button.textContent='Submit Property Enquiry via WhatsApp →';}
