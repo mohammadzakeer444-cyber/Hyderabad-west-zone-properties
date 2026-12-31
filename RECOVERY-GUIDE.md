@@ -51,7 +51,7 @@ The Android app is an optional shortcut to the cloud CRM. Losing or uninstalling
 
 ## 7. Scheduled encrypted database backup (setup required once)
 
-A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It uses the current Supabase CLI unattended confirmation flag, exports roles, schema, and database data (excluding Supabase-managed vector and analytics bucket tables), encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days.
+A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports custom roles, schema, and database data (excluding Supabase-managed schemas and the listed vector/analytics bucket tables), encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days. The CLI's `db dump` command does not prompt for confirmation.
 
 **It is not active until two GitHub Actions secrets are configured:**
 
@@ -75,7 +75,13 @@ The scheduled backup workflow produces three SQL files inside an encrypted archi
 3. Extract the archive:
    `tar -xzf supabase-backup.tar.gz`
 4. Create or select a separate empty Supabase recovery project. Do not experiment on the live production database.
-5. Restore using a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. Review any Supabase-managed extension, role, or ownership errors and follow the current Supabase restore documentation before proceeding.
+5. Before restoring the schema, review the target project's default privileges. Supabase's current CLI restore guidance warns that a new project can grant broader default privileges than the source dump. For the `public` schema, run these statements on the empty recovery database before applying `schema.sql`:
+   ```sql
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+   ```
+   Apply equivalent privilege review for any other custom schema used by the app. Then use a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. Review any extension, role, ownership, or grant errors; do not ignore them.
 6. Verify table counts, RLS policies, functions, triggers, auth access, and application connectivity in the recovery project before changing any live application configuration.
 
 A database dump alone is not a complete Supabase project restore: authentication users/configuration, Storage object files, Edge Function secrets/deployments, Auth/SMTP settings, OAuth providers, DNS/domains, and other dashboard settings may need separate recovery. Keep the source repository and a secure inventory of project configuration/recovery methods separately. Never overwrite the live database as a test.
