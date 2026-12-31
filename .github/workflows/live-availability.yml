@@ -15,6 +15,7 @@ on:
       - '_headers'
       - '.assetsignore'
       - '.github/workflows/live-availability.yml'
+      - 'supabase/functions/**'
   schedule:
     - cron: '23 * * * *'
 
@@ -80,4 +81,25 @@ jobs:
             "/backup.apk"; do
             check_private_path "$path"
           done
-          echo "Live public pages, CRM entry points, legal pages, robots policy and sitemap passed; internal project and Android source files are not publicly served."
+          check_edge_cors() {
+            local function_name="$1"
+            local origin="$2"
+            local expected_status="$3"
+            local headers_file="headers-$function_name-$expected_status.txt"
+            local status
+            status="$(curl --silent --show-error --max-time 25 --request OPTIONS \
+              --header "Origin: $origin" \
+              --header "Access-Control-Request-Method: POST" \
+              --header "Access-Control-Request-Headers: authorization,content-type" \
+              --dump-header "$headers_file" --output /dev/null --write-out '%{http_code}' \
+              "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/$function_name")"
+            test "$status" = "$expected_status" || { echo "Unexpected CORS preflight HTTP $status for $function_name from $origin"; exit 1; }
+            if [[ "$expected_status" = "200" ]]; then
+              grep -Fqi "Access-Control-Allow-Origin: $BASE" "$headers_file" || { echo "Expected website CORS origin missing for $function_name"; exit 1; }
+            fi
+          }
+          check_edge_cors "submit-property-lead" "$BASE" "200"
+          check_edge_cors "crm-partner-admin" "$BASE" "200"
+          check_edge_cors "submit-property-lead" "https://untrusted.example" "403"
+          check_edge_cors "crm-partner-admin" "https://untrusted.example" "403"
+          echo "Live public pages, CRM entry points, legal pages, robots policy, sitemap and both Edge Function CORS allow/deny checks passed; internal project and Android source files are not publicly served."
