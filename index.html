@@ -29,7 +29,7 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
  const form=e.currentTarget, button=form.querySelector('button[type="submit"]'), status=document.getElementById('formstatus');
  const v=id=>document.getElementById(id).value.trim();
  if(v('website')) return;
- const phone=v('phone').replace(/\\s+/g,'');
+ const phone=v('phone').replace(/\s+/g,'');
  if(!/^([+]91[- ]?)?[6-9][0-9]{9}$/.test(phone)){status.textContent='Please enter a valid Indian mobile number.';status.style.cssText='display:block;padding:14px;background:#fff3cd;color:#664d03;border-radius:8px;font-size:14px';return;}
  const payload={full_name:v('name'),phone,intent:v('intent'),property_category:v('category'),preferred_location:v('location'),budget:v('budget'),size_requirement:v('size'),buying_timeline:v('timeline'),site_visit_preference:v('visit'),notes:v('notes'),consent:document.getElementById('consent').checked,website:v('website')};
  button.disabled=true;button.textContent='Saving your enquiry...';status.textContent='Saving your enquiry securely. Please wait...';status.style.cssText='display:block;padding:14px;margin-top:14px;background:#e8f1ff;color:#12345a;border-radius:8px;font-size:14px';
