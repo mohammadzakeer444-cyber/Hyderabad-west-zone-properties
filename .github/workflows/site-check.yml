@@ -29,7 +29,7 @@ jobs:
           errors = []
           for page in ("index.html", "crm.html", "partner.html"):
               source = Path(page).read_text(encoding="utf-8")
-              scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", source, re.IGNORECASE)
+              scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script>", source, re.IGNORECASE)
               for index, (attrs, code) in enumerate(scripts, 1):
                   if "application/ld+json" in attrs or "application/json" in attrs or not code.strip():
                       continue
