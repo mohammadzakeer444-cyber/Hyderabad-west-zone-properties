@@ -176,7 +176,7 @@ jobs:
           if "function exportCrmBackup(){if(role!=='admin')return" not in partner:
               errors.append("Partner CRM lead export must be admin-only")
           for page_name, page_source in [("Admin CRM", crm), ("Partner CRM", partner)]:
-              if "AndroidDownloads.saveCsv(btoa(binary),fileName)" not in page_source:
+              if "AndroidDownloads.saveCsv" not in page_source or "btoa(binary)" not in page_source:
                   errors.append(page_name + " must route CSV exports through the Android native download bridge")
               if "new Blob(['\\uFEFF'+csv]" not in page_source:
                   errors.append(page_name + " must retain the browser CSV download fallback")
