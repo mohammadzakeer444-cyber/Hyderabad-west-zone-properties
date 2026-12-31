@@ -88,9 +88,9 @@ Important column privileges on `public.property_leads`:
 
 ## Database functions
 
-All listed functions are SECURITY DEFINER with empty search_path.
+The RPCs below use an empty search_path. `crm_current_role()` is now SECURITY INVOKER; the other three privileged RPCs remain SECURITY DEFINER and explicitly enforce their caller role.
 
-- `public.crm_current_role()` returns `admin`, `partner`, or `none` based on enabled membership. EXECUTE: authenticated, service_role, postgres.
+- `public.crm_current_role()` returns `admin`, `partner`, or `none` based on enabled membership. SECURITY INVOKER, empty search_path; authenticated users receive SELECT on the private membership tables but RLS permits only their own enabled row. EXECUTE: authenticated, service_role, postgres.
 - `public.consume_property_lead_rate_limit(p_phone text)` returns boolean. EXECUTE: service_role and postgres only. Uses `extensions.hmac`, private secret, 15-minute windows, max 5 requests, and removes rows older than one day.
 - `public.crm_admin_assign_lead(p_lead_id uuid, p_partner_id uuid)` returns jsonb. Requires `auth.role() = service_role`; validates enabled partner; updates assignment. EXECUTE: service_role and postgres only.
 - `public.crm_admin_manage_partner(p_action text, p_user_id uuid, p_enabled boolean)` returns jsonb. Requires service_role; supports list, upsert, set_enabled. EXECUTE: service_role and postgres only.
@@ -99,13 +99,13 @@ No triggers were returned by the information_schema trigger inventory for public
 
 ## Live application integration (separate from schema)
 
-- Edge Function `submit-property-lead`: ACTIVE, version 3, `verify_jwt=false`; validates public enquiry and persists using service role.
-- Edge Function `crm-partner-admin`: ACTIVE, version 5, `verify_jwt=false`; verifies caller session and admin role itself before service-role partner management.
+- Edge Function `submit-property-lead`: ACTIVE, version 4, `verify_jwt=false`; validates public enquiry and persists using service role. Browser CORS is restricted to the current Cloudflare Workers origin. Source is tracked at `supabase/functions/submit-property-lead/index.ts`.
+- Edge Function `crm-partner-admin`: ACTIVE, version 5, `verify_jwt=false`; verifies caller session and admin role itself before service-role partner management. Its deployed source is not yet tracked in GitHub.
 - Edge Function source and secrets must be separately preserved/redeployed; they are not restored by this SQL inventory.
 - Supabase Auth users/settings, OAuth/SMTP, Storage objects, DNS/custom domains, Edge Function secrets, Vault values, and other managed configuration are outside this inventory.
 
 ## Verification / known limitations
 
-- Production has 15 migration-ledger entries; only two migration SQL files currently exist in the repository. Twelve original migration scripts were not found, plus the duplicate-name migration entry is separately documented in `RECOVERY-GUIDE.md`.
+- Production has 16 migration-ledger entries; three migration SQL files currently exist in the repository. The `crm_current_role()` security-invoker migration is applied and tracked. Thirteen original migration scripts were not found, plus the duplicate-name migration entry is separately documented in `RECOVERY-GUIDE.md`.
 - This inventory was read from live catalogs on 2027-01-01. It does not include table data, Auth users, private secret bytes, all global role grants, extension installation metadata, or managed Supabase configuration.
 - A successful restore test has **not** been performed. Do not represent this file as a complete disaster-recovery backup.
