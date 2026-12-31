@@ -217,6 +217,8 @@ jobs:
                   errors.append("Android app must reject invalid TLS certificates")
               if "setDownloadListener" not in activity or "DownloadManager" not in activity or "HOST.equalsIgnoreCase(downloadUri.getHost())" not in activity:
                   errors.append("Android app must securely support authenticated CRM CSV downloads only from its trusted host")
+              if "JavascriptInterface" not in activity or "saveCsv" not in activity or "MediaStore.Downloads.EXTERNAL_CONTENT_URI" not in activity:
+                  errors.append("Android app must securely save CRM blob CSV exports to Downloads using its native bridge")
               if "GITHUB_RUN_NUMBER" not in gradle or "versionCode = androidVersionCode" not in gradle:
                   errors.append("Android app updates must use increasing version codes")
 
