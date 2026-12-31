@@ -53,11 +53,20 @@ $('inviteForm').addEventListener('submit',async e=>{e.preventDefault();const b=$
  const columns=['id','created_at','full_name','phone','intent','property_category','preferred_location','budget','size_requirement','buying_timeline','site_visit_preference','notes','lead_status','assigned_partner_id'];
  const safe=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  const csv=[columns.map(safe).join(','),...leads.map(row=>columns.map(k=>safe(row[k])).join(','))].join('\r\n');
+ const fileName='Hyderabad-West-Zone-CRM-Backup-'+new Date().toISOString().slice(0,10)+'.csv';
+ if(window.AndroidDownloads&&typeof window.AndroidDownloads.saveCsv==='function'){
+  const bytes=new TextEncoder().encode('\uFEFF'+csv);
+  let binary='';
+  for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+  const saved=window.AndroidDownloads.saveCsv(btoa(binary),fileName);
+  message('loadMsg',saved?'CRM backup saved in Downloads.':'Could not save CRM backup on this device.',!!saved);
+  return;
+ }
  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
  const url=URL.createObjectURL(blob);
  const a=document.createElement('a');
  a.href=url;
- a.download='Hyderabad-West-Zone-CRM-Backup-'+new Date().toISOString().slice(0,10)+'.csv';
+ a.download=fileName;
  document.body.appendChild(a);
  a.click();
  a.remove();
