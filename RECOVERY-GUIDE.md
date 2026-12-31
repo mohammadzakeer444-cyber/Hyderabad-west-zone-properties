@@ -100,13 +100,13 @@ Official Supabase backup and restore guide: https://supabase.com/docs/guides/pla
 
 ## 10. Migration-history recovery warning (verified 1 January 2027)
 
-The production database currently records 15 applied migrations, but the GitHub repository currently contains only two SQL migration files. The other 13 migration source files were not found in the repository's commit history during the recovery audit. The live database schema and security policies were inspected directly, but that inspection is not a substitute for the original migration scripts.
+The production database currently records 16 applied migrations, while the GitHub repository contains three SQL migration files. The other 13 migration source files were not found in the repository's commit history during the recovery audit. The live database schema and security policies were inspected directly, but that inspection is not a substitute for the original migration scripts.
 
 **Do not reset the production database, run a fresh-project migration replay, or assume this repository can rebuild the current database from its migration folder alone.** Before attempting a disaster recovery onto a new Supabase project, first create and review a complete schema baseline/recovery package from the live project, including tables, constraints, indexes, RLS policies, grants, functions, triggers, extensions, and required private configuration. Test that package on a separate empty recovery project and compare the result before switching any application configuration.
 
-The two migration files currently tracked in GitHub are:
+The three migration files currently tracked in GitHub are:
 - `20261231173510_revoke_legacy_public_partner_table_access.sql`
-- `20261231191906_grant_lead_status_column_update.sql`
+- `20261231191906_grant_lead_status_column_update.sql`\n- `20261231203230_make_crm_role_rpc_security_invoker.sql`
 
 The production migration ledger also contains two entries with the same migration name, `grant_lead_status_column_update`, under versions `20261231191805` and `20261231191906`. Preserve the ledger as-is until a reviewed reconciliation plan is prepared; do not delete migration records merely to make the list look tidy.
 
@@ -128,3 +128,10 @@ Current production account counts checked on 2027-01-01:
 No customer leads, partner records, or Auth users were created or changed during this audit. A partner workflow test cannot be completed until an authorized partner account exists.
 
 Before calling backup operational, configure `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` in GitHub Actions Secrets, run the workflow manually, confirm a successful run, verify that the encrypted artifact exists and is downloadable by an authorized recovery operator, and document the passphrase escrow/retrieval procedure. The repository is public, so do not place plaintext secrets or unencrypted dumps in the repository or artifacts.
+
+
+## 12. CRM role RPC security hardening (verified 1 January 2027)
+
+The public `crm_current_role()` RPC was changed from `SECURITY DEFINER` to `SECURITY INVOKER`. The function uses an empty search path and reads only the caller's own enabled row from `private.crm_admins` or `private.crm_partners`. Authenticated users have schema usage and SELECT privileges on those two private tables; existing row-level security policies restrict each user to their own enabled row. PUBLIC execute was revoked and execution is granted to authenticated and service_role. The change was applied as migration `20261231203230_make_crm_role_rpc_security_invoker` and its SQL file is tracked in GitHub.
+
+After the change, the Supabase security checks no longer reported the earlier warning for an authenticated SECURITY DEFINER CRM role function. The leaked-password protection warning remains; it must be enabled in the Supabase Auth dashboard when available. No customer lead or partner account was created for this change.
