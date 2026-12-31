@@ -171,7 +171,7 @@ jobs:
               errors.append("Cloudflare static assets ignore file is missing")
           else:
               ignored_assets = assets_ignore_path.read_text(encoding="utf-8")
-              for required_pattern in ["app/", "*.gradle", "*.md", "wrangler.jsonc", ".github/", ".gitignore"]:
+              for required_pattern in ["app/", "*.gradle", "*.md", "wrangler.jsonc", ".github/", ".gitignore", ".env", ".env.*", "*.jks", "*.keystore", "*.pem", "*.key", "*.sql", "*.gpg", "*.zip", "*.tar.gz", "*.apk", "*.aab", "**/node_modules", "**/.wrangler"]:
                   if required_pattern not in ignored_assets.splitlines():
                       errors.append("Cloudflare assets ignore must exclude " + required_pattern)
 
