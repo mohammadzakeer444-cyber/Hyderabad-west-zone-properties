@@ -2,8 +2,11 @@ package com.hyderabadwestzone.propertyleads;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.webkit.WebResourceRequest;
@@ -11,17 +14,60 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final String HOME = "https://hyderabad-west-zone-properties.mohammadzakeer444.workers.dev/crm.html";
     private static final String HOST = "hyderabad-west-zone-properties.mohammadzakeer444.workers.dev";
     private WebView webView;
+    private ProgressBar progress;
+    private LinearLayout errorPanel;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.rgb(8, 29, 59));
+        getWindow().setNavigationBarColor(Color.rgb(8, 29, 59));
+
+        FrameLayout root = new FrameLayout(this);
         webView = new WebView(this);
-        setContentView(webView);
+        root.addView(webView, new FrameLayout.LayoutParams(-1, -1));
+
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(-1, dp(3), Gravity.TOP);
+        root.addView(progress, progressParams);
+
+        errorPanel = new LinearLayout(this);
+        errorPanel.setOrientation(LinearLayout.VERTICAL);
+        errorPanel.setGravity(Gravity.CENTER);
+        errorPanel.setPadding(dp(28), dp(28), dp(28), dp(28));
+        errorPanel.setBackgroundColor(Color.WHITE);
+        TextView errorTitle = new TextView(this);
+        errorTitle.setText("Unable to load CRM");
+        errorTitle.setTextColor(Color.rgb(8, 29, 59));
+        errorTitle.setTextSize(21);
+        errorTitle.setGravity(Gravity.CENTER);
+        TextView errorText = new TextView(this);
+        errorText.setText("Please check your internet connection and try again.");
+        errorText.setTextColor(Color.DKGRAY);
+        errorText.setTextSize(15);
+        errorText.setGravity(Gravity.CENTER);
+        errorText.setPadding(0, dp(12), 0, dp(20));
+        Button retry = new Button(this);
+        retry.setText("Try Again");
+        retry.setOnClickListener(v -> loadHome());
+        errorPanel.addView(errorTitle);
+        errorPanel.addView(errorText);
+        errorPanel.addView(retry);
+        errorPanel.setVisibility(View.GONE);
+        root.addView(errorPanel, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(false);
@@ -30,7 +76,12 @@ public class MainActivity extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(true);
+
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onProgressChanged(WebView view, int value) {
+                progress.setProgress(value);
+                progress.setVisibility(value >= 100 ? View.GONE : View.VISIBLE);
+            }
             @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
                 WebView popup = new WebView(MainActivity.this);
                 popup.setWebViewClient(new WebViewClient() {
@@ -54,11 +105,11 @@ public class MainActivity extends Activity {
                 if ("https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())) {
                     webView.loadUrl(uri.toString());
                 } else if ("https".equalsIgnoreCase(uri.getScheme()) || "tel".equalsIgnoreCase(uri.getScheme())) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                    catch (Exception e) { Toast.makeText(MainActivity.this, "No app available to open this link.", Toast.LENGTH_SHORT).show(); }
+                    openExternal(uri);
                 }
             }
         });
+
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return route(request.getUrl());
@@ -69,27 +120,62 @@ public class MainActivity extends Activity {
             private boolean route(Uri uri) {
                 if ("https".equalsIgnoreCase(uri.getScheme()) && HOST.equalsIgnoreCase(uri.getHost())) return false;
                 if ("tel".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme())) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-                    catch (Exception e) { Toast.makeText(MainActivity.this, "No app available to open this link.", Toast.LENGTH_SHORT).show(); }
+                    openExternal(uri);
                     return true;
                 }
                 return true;
             }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                errorPanel.setVisibility(View.GONE);
+                progress.setVisibility(View.VISIBLE);
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                progress.setVisibility(View.GONE);
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    progress.setVisibility(View.GONE);
+                    errorPanel.setVisibility(View.VISIBLE);
+                }
+            }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 handler.cancel();
+                progress.setVisibility(View.GONE);
+                errorPanel.setVisibility(View.VISIBLE);
             }
         });
-        if (savedInstanceState == null) webView.loadUrl(HOME);
+
+        if (savedInstanceState == null) loadHome();
         else webView.restoreState(savedInstanceState);
     }
+
+    private void loadHome() {
+        errorPanel.setVisibility(View.GONE);
+        progress.setVisibility(View.VISIBLE);
+        webView.loadUrl(HOME);
+    }
+
+    private void openExternal(Uri uri) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+        catch (Exception e) {
+            Toast.makeText(this, "No app available to open this link.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     @Override protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         if (webView != null) webView.saveState(outState);
     }
+
     @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
+
     @Override protected void onDestroy() {
         if (webView != null) { webView.stopLoading(); webView.destroy(); }
         super.onDestroy();
