@@ -16,6 +16,35 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate inline JavaScript syntax
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+          import sys
+
+          errors = []
+          for page in ("index.html", "crm.html", "partner.html"):
+              source = Path(page).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", source, re.IGNORECASE)
+              for index, (attrs, code) in enumerate(scripts, 1):
+                  if "application/ld+json" in attrs or "application/json" in attrs or not code.strip():
+                      continue
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                      script.write(code)
+                      script.flush()
+                      result = subprocess.run(["node", "--check", script.name], capture_output=True, text=True)
+                  if result.returncode:
+                      errors.append(f"{page} inline script {index}: {result.stderr.strip()}")
+          if errors:
+              print("\\n".join(errors))
+              sys.exit(1)
+          print("All website and CRM inline JavaScript syntax checks passed.")
+          PY
+
       - name: Validate website, CRM privacy controls and security headers
         run: |
           python - <<'PY'
