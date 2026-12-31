@@ -1,0 +1,30 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+secrets/
+credentials/
+
+# Android / Gradle generated files
+.gradle/
+**/.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+
+# Database exports and encrypted backup artifacts
+*.dump
+*.sql
+*.sql.gz
+*.tar
+*.tar.gz
+*.gpg
+*.enc
+backups/
