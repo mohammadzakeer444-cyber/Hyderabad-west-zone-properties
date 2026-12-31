@@ -242,6 +242,9 @@ jobs:
               for required in ["SUPABASE_DB_URL", "BACKUP_ENCRYPTION_PASSPHRASE", "--symmetric", "AES256", "retention-days: 90", "exit 1"]:
                   if required not in backup_workflow:
                       errors.append("Encrypted backup workflow is missing " + required)
+              for required in ["trap cleanup EXIT", "supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg", "tar -tzf supabase-backup-verify.tar.gz", "rm -f roles.sql schema.sql data.sql"]:
+                  if required not in backup_workflow:
+                      errors.append("Encrypted backup workflow is missing pre-upload safety verification: " + required)
               if "SUPABASE_DB_URL" in backup_workflow and "SUPABASE_SERVICE_ROLE_KEY:" in backup_workflow:
                   errors.append("Database backup workflow must not expose a service-role key as a workflow variable")
               for required in ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "assembleRelease", "assembleDebug"]:
