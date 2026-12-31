@@ -27,7 +27,7 @@ After signing in as Admin, load the enquiries and select CRM Backup CSV. Store t
 
 The CSV contains customer personal information. Restrict access. Do not put it in a public GitHub repository, public folder, or group chat.
 
-Important: this CSV is a copy of lead rows only. It is not a full Supabase database backup and does not include authentication accounts, project settings, Edge Functions, or database schema. The CRM currently has no CSV restore/import button.
+Important: this CSV is a copy of lead rows only, not a full Supabase database backup. The Supabase CLI backup separately exports custom roles, custom schema, and database data. Supabase-managed schema definitions (such as Auth and Storage) are not included in the schema dump; the data dump can include Auth and Storage data. Project settings, Edge Function deployments/secrets, and Storage object files need separate recovery. The CRM currently has no CSV restore/import button.
 
 ## 4. Website and source-code recovery
 
