@@ -20,8 +20,10 @@ android {
         applicationId 'com.hyderabadwestzone.propertyleads'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        // Use the monotonically increasing GitHub Actions run number so each APK update
+        // has a higher Android versionCode than the previously built package.
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
     }
     if (hasReleaseSigning) {
         signingConfigs {
