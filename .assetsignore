@@ -1,0 +1,6 @@
+# Only customer-facing website assets should be published.
+# Keep Android source and project build files out of the public asset directory.
+app/
+*.gradle
+*.md
+wrangler.jsonc
