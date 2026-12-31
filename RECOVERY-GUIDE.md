@@ -96,3 +96,18 @@ The scheduled backup workflow produces three SQL files inside an encrypted archi
 A database dump alone is not a complete Supabase project restore: authentication users/configuration, Storage object files, Edge Function secrets/deployments, Auth/SMTP settings, OAuth providers, DNS/domains, and other dashboard settings may need separate recovery. Keep the source repository and a secure inventory of project configuration/recovery methods separately. Never overwrite the live database as a test.
 
 Official Supabase backup and restore guide: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+
+## 10. Migration-history recovery warning (verified 1 January 2027)
+
+The production database currently records 15 applied migrations, but the GitHub repository currently contains only two SQL migration files. The other 13 migration source files were not found in the repository's commit history during the recovery audit. The live database schema and security policies were inspected directly, but that inspection is not a substitute for the original migration scripts.
+
+**Do not reset the production database, run a fresh-project migration replay, or assume this repository can rebuild the current database from its migration folder alone.** Before attempting a disaster recovery onto a new Supabase project, first create and review a complete schema baseline/recovery package from the live project, including tables, constraints, indexes, RLS policies, grants, functions, triggers, extensions, and required private configuration. Test that package on a separate empty recovery project and compare the result before switching any application configuration.
+
+The two migration files currently tracked in GitHub are:
+- `20261231173510_revoke_legacy_public_partner_table_access.sql`
+- `20261231191906_grant_lead_status_column_update.sql`
+
+The production migration ledger also contains two entries with the same migration name, `grant_lead_status_column_update`, under versions `20261231191805` and `20261231191906`. Preserve the ledger as-is until a reviewed reconciliation plan is prepared; do not delete migration records merely to make the list look tidy.
+
+The current CRM has one enabled administrator and zero partner accounts. Partner assignment and partner-side access are therefore not yet operationally proven with a real partner account. No test partner or customer lead was created as part of this audit.
