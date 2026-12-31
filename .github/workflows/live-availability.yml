@@ -60,10 +60,24 @@ jobs:
             status="$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' "$BASE$path")"
             test "$status" = "404" || { echo "Private project file unexpectedly returned HTTP $status: $path"; exit 1; }
           }
-          check_private_path "/.assetsignore"
-          check_private_path "/wrangler.jsonc"
-          check_private_path "/RECOVERY-GUIDE.md"
-          check_private_path "/app/build.gradle"
-          check_private_path "/app/src/main/AndroidManifest.xml"
-          check_private_path "/.github/workflows/site-check.yml"
+          for path in \
+            "/.assetsignore" \
+            "/.gitignore" \
+            "/wrangler.jsonc" \
+            "/RECOVERY-GUIDE.md" \
+            "/app/build.gradle" \
+            "/app/src/main/AndroidManifest.xml" \
+            "/app/src/main/java/com/hyderabadwestzone/propertyleads/MainActivity.java" \
+            "/build.gradle" \
+            "/settings.gradle" \
+            "/.github/workflows/site-check.yml" \
+            "/.github/workflows/android-apk.yml" \
+            "/.github/workflows/supabase-backup.yml" \
+            "/.env" \
+            "/.env.production" \
+            "/backup.sql" \
+            "/backup.tar.gz" \
+            "/backup.apk"; do
+            check_private_path "$path"
+          done
           echo "Live public pages, CRM entry points, legal pages, robots policy and sitemap passed; internal project and Android source files are not publicly served."
