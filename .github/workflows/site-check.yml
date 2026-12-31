@@ -139,6 +139,24 @@ jobs:
           if "method:'PATCH'" not in crm or "lead_status:next" not in crm:
               errors.append("CRM must update only the selected lead status through the API")
 
+          partner = Path("partner.html").read_text(encoding="utf-8")
+          partner_parser = MetadataParser()
+          partner_parser.feed(partner)
+          if partner_parser.meta.get("robots", "").replace(" ", "").lower() != "noindex,nofollow,noarchive":
+              errors.append("Partner CRM page must declare noindex,nofollow,noarchive")
+          if "SUPABASE_SERVICE_ROLE_KEY" in partner:
+              errors.append("Partner CRM must never contain the Supabase service-role key")
+          if "/auth/v1/token?grant_type=password" not in partner or "/auth/v1/logout" not in partner:
+              errors.append("Partner CRM must authenticate and revoke sessions through Supabase Auth")
+          if "localStorage" in partner or "sessionStorage" in partner or "let accessToken=null" not in partner:
+              errors.append("Partner CRM authentication must remain in memory, not browser storage")
+          if "allLeads.push(...batch)" not in partner or "'Range-Unit':'items'" not in partner:
+              errors.append("Partner CRM must load assigned leads using paginated batches")
+          if "crm_current_role" not in partner or "role!=='admin'&&role!=='partner'" not in partner:
+              errors.append("Partner CRM must verify the authenticated admin/partner role")
+          if "assigned_partner_id" not in partner:
+              errors.append("Partner CRM must preserve partner lead assignment support")
+
           robots = Path("robots.txt").read_text(encoding="utf-8")
           if "Disallow: /crm.html" not in robots:
               errors.append("robots.txt must disallow the private CRM page")
