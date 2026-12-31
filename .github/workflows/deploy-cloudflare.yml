@@ -1,0 +1,43 @@
+name: Deploy website to Cloudflare Workers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'crm.html'
+      - 'partner.html'
+      - 'privacy.html'
+      - 'terms.html'
+      - 'robots.txt'
+      - 'sitemap.xml'
+      - 'manifest.json'
+      - 'sw.js'
+      - '_headers'
+      - '.assetsignore'
+      - 'wrangler.jsonc'
+      - '.github/workflows/deploy-cloudflare.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out production source
+        uses: actions/checkout@v4
+
+      - name: Deploy static assets and Worker configuration
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
