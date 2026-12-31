@@ -47,7 +47,7 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
   status.appendChild(document.createElement('div')).textContent='Your details are saved. WhatsApp sending is optional.';
   status.appendChild(waLink);
   form.reset();
-  waLink.focus();
+  status.setAttribute('tabindex','-1');\n  status.focus();
  }catch(err){
   status.textContent='NOT SAVED: '+(err.message||'Please try again.')+' You can contact us directly on WhatsApp.';
   status.style.cssText='display:block;padding:14px;margin-top:14px;background:#fff3cd;color:#664d03;border-radius:8px;font-size:14px';
