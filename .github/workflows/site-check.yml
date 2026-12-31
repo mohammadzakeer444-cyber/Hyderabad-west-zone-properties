@@ -173,6 +173,10 @@ jobs:
               errors.append("Partner CRM must verify the authenticated admin/partner role")
           if "assigned_partner_id" not in partner:
               errors.append("Partner CRM must preserve partner lead assignment support")
+          if "function exportCrmBackup(){if(role!=='admin')return" not in partner:
+              errors.append("Partner CRM lead export must be admin-only")
+          if "^[=+\\-@\\t\\r]" not in partner or "'\\uFEFF'" not in partner or "'\\r\\n'" not in partner:
+              errors.append("Partner CRM CSV export must prevent formula injection and use Excel-compatible UTF-8/CRLF formatting")
 
           robots = Path("robots.txt").read_text(encoding="utf-8")
           if "Disallow: /crm.html" not in robots:
@@ -211,6 +215,8 @@ jobs:
                   errors.append("Android app must open the cloud-hosted Admin CRM")
               if "onReceivedSslError" not in activity or "handler.cancel()" not in activity:
                   errors.append("Android app must reject invalid TLS certificates")
+              if "setDownloadListener" not in activity or "DownloadManager" not in activity or "HOST.equalsIgnoreCase(downloadUri.getHost())" not in activity:
+                  errors.append("Android app must securely support authenticated CRM CSV downloads only from its trusted host")
               if "GITHUB_RUN_NUMBER" not in gradle or "versionCode = androidVersionCode" not in gradle:
                   errors.append("Android app updates must use increasing version codes")
 
