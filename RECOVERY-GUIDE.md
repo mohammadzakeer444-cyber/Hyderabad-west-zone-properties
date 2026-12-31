@@ -47,7 +47,7 @@ A full, restorable database backup needs to be created periodically with the Sup
 
 ## 6. Android app
 
-The Android app is an optional shortcut to the cloud CRM. Losing or uninstalling it does not delete cloud leads. If the APK is unavailable, use the Admin CRM browser link above; the app can be rebuilt from the private GitHub Actions workflow.
+The Android app is an optional shortcut to the cloud CRM. Losing or uninstalling it does not delete cloud leads. If the APK is unavailable, use the Admin CRM browser link above; the app can be rebuilt from the GitHub Actions workflow.
 
 ## 7. Scheduled encrypted database backup (setup required once)
 
@@ -69,7 +69,7 @@ The repository is currently public. The workflow uploads only the AES-256 encryp
 
 The scheduled backup workflow produces three SQL files inside an encrypted archive: roles, schema, and data. It is intentionally not an automatic restore into production.
 
-1. Download the encrypted artifact from the successful **supabase-db-backup** GitHub Actions run.
+1. Download the encrypted artifact named **supabase-encrypted-backup-[run_id]** from a successful **Encrypted Supabase database backup** GitHub Actions run.
 2. On a trusted computer, decrypt it using the exact passphrase stored in your password manager:
    `gpg --decrypt --output supabase-backup.tar.gz supabase-backup.tar.gz.gpg`
 3. Extract the archive:
