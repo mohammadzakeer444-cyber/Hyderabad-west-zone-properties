@@ -259,6 +259,30 @@ jobs:
               if "revoke all on table public.crm_partners from anon, authenticated, public;" not in " ".join(migration.split()):
                   errors.append("Legacy public partner-table access migration is missing its required REVOKE statement")
 
+          role_rpc_path = Path("supabase/migrations/20261231203230_make_crm_role_rpc_security_invoker.sql")
+          if not role_rpc_path.is_file():
+              errors.append("CRM role RPC security-invoker migration is missing")
+          else:
+              role_rpc = " ".join(role_rpc_path.read_text(encoding="utf-8").lower().split())
+              for required in ["security invoker", "set search_path = ''", "grant usage on schema private to authenticated", "grant select on table private.crm_admins, private.crm_partners to authenticated", "grant execute on function public.crm_current_role() to authenticated, service_role"]:
+                  if required not in role_rpc:
+                      errors.append("CRM role RPC hardening migration is missing " + required)
+
+          lead_function_path = Path("supabase/functions/submit-property-lead/index.ts")
+          if not lead_function_path.is_file():
+              errors.append("Production lead intake Edge Function source is missing from version control")
+          else:
+              lead_function = lead_function_path.read_text(encoding="utf-8")
+              for required in ["const allowedOrigin =", "Access-Control-Allow-Origin":]:
+                  if required not in lead_function:
+                      errors.append("Lead intake Edge Function is missing origin restriction " + required)
+              if 'if (origin && origin !== allowedOrigin)' not in lead_function:
+                  errors.append("Lead intake Edge Function must reject cross-origin browser submissions")
+              if 'Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")' not in lead_function:
+                  errors.append("Lead intake Edge Function must persist leads server-side, never from browser credentials")
+              if 'consume_property_lead_rate_limit' not in lead_function or 'status: 429' not in lead_function:
+                  errors.append("Lead intake Edge Function must enforce phone-based rate limiting")
+
           if errors:
               print("\\n".join(errors))
               sys.exit(1)
