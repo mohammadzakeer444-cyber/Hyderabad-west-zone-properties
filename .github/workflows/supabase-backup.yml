@@ -33,16 +33,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only --yes
-          supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql --yes
-          supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics" --yes
+          supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
           test -s roles.sql && test -s schema.sql && test -s data.sql
       - name: Encrypt database dump before artifact upload
         shell: bash
         run: |
           set -euo pipefail
           tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
+          gpg --batch --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
           test -s supabase-backup.tar.gz.gpg
           rm -f roles.sql schema.sql data.sql supabase-backup.tar.gz
       - name: Upload encrypted off-device backup
