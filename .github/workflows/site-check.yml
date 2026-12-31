@@ -175,6 +175,11 @@ jobs:
               errors.append("Partner CRM must preserve partner lead assignment support")
           if "function exportCrmBackup(){if(role!=='admin')return" not in partner:
               errors.append("Partner CRM lead export must be admin-only")
+          for page_name, page_source in [("Admin CRM", crm), ("Partner CRM", partner)]:
+              if "AndroidDownloads.saveCsv(btoa(binary),fileName,location.href)" not in page_source:
+                  errors.append(page_name + " must route CSV exports through the Android native download bridge")
+              if "new Blob(['\\uFEFF'+csv]" not in page_source:
+                  errors.append(page_name + " must retain the browser CSV download fallback")
           if "^[=+\\-@\\t\\r]" not in partner or "'\\uFEFF'" not in partner or "'\\r\\n'" not in partner:
               errors.append("Partner CRM CSV export must prevent formula injection and use Excel-compatible UTF-8/CRLF formatting")
 
