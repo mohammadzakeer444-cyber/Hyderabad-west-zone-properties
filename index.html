@@ -39,10 +39,13 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
   if(!response.ok||!result.ok) throw new Error(result.error||'Save failed');
   const msg=['NEW WEBSITE LEAD','Intent: '+payload.intent,'Name: '+payload.full_name,'Phone: '+payload.phone,'Category: '+payload.property_category,'Location: '+payload.preferred_location,'Budget: '+payload.budget,'Size: '+payload.size_requirement,'Buying timeline: '+payload.buying_timeline,'Site visit: '+payload.site_visit_preference,'Requirements: '+payload.notes].join('\\n');
   const waUrl='https://api.whatsapp.com/send?phone=919640186919&text='+encodeURIComponent(msg);
-  status.textContent='SUCCESS: Your enquiry has been saved securely. Now tap the green WhatsApp link below to send your details.';
-  status.style.cssText='display:block;padding:14px;margin-top:14px;background:#e7f6ec;color:#14532d;border:1px solid #86c99a;border-radius:8px;font-size:15px;font-weight:bold';
-  const waLink=document.createElement('a');waLink.href=waUrl;waLink.target='_blank';waLink.rel='noopener';waLink.textContent='OPEN WHATSAPP AND SEND ENQUIRY';waLink.style.cssText='display:block;margin-top:12px;padding:14px;background:#16834c;color:white;text-align:center;border-radius:8px;font-weight:bold;text-decoration:none;font-size:15px';
-  status.appendChild(document.createElement('br'));status.appendChild(waLink);
+  status.replaceChildren();
+  status.textContent='SUCCESS: Your enquiry has been saved securely.';
+  status.setAttribute('aria-live','assertive');
+  status.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;padding:16px;margin-top:14px;background:#e7f6ec;color:#14532d;border:2px solid #16834c;border-radius:8px;font-size:17px;line-height:1.5;font-weight:700';
+  const waLink=document.createElement('a');waLink.href=waUrl;waLink.target='_blank';waLink.rel='noopener';waLink.textContent='TAP HERE TO OPEN WHATSAPP AND SEND ENQUIRY';waLink.style.cssText='display:block;margin-top:12px;padding:14px;background:#16834c;color:white;text-align:center;border-radius:8px;font-weight:bold;text-decoration:none;font-size:15px';
+  status.appendChild(document.createElement('div')).textContent='Your details are saved. WhatsApp sending is optional.';
+  status.appendChild(waLink);
   form.reset();
   waLink.focus();
  }catch(err){
