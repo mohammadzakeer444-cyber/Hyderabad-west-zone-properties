@@ -13,6 +13,7 @@ on:
       - 'robots.txt'
       - 'sitemap.xml'
       - '_headers'
+      - '.assetsignore'
       - '.github/workflows/live-availability.yml'
   schedule:
     - cron: '23 * * * *'
@@ -53,4 +54,16 @@ jobs:
           grep -q 'Disallow: /partner.html' robots.txt
           curl --silent --show-error --location --max-time 25 --fail "$BASE/sitemap.xml" -o sitemap.xml
           grep -q '<loc>' sitemap.xml
-          echo "Live website, both CRM entry pages, legal pages, robots policy and sitemap returned expected responses."
+          check_private_path() {
+            local path="$1"
+            local status
+            status="$(curl --silent --show-error --location --max-time 25 --output /dev/null --write-out '%{http_code}' "$BASE$path")"
+            test "$status" = "404" || { echo "Private project file unexpectedly returned HTTP $status: $path"; exit 1; }
+          }
+          check_private_path "/.assetsignore"
+          check_private_path "/wrangler.jsonc"
+          check_private_path "/RECOVERY-GUIDE.md"
+          check_private_path "/app/build.gradle"
+          check_private_path "/app/src/main/AndroidManifest.xml"
+          check_private_path "/.github/workflows/site-check.yml"
+          echo "Live public pages, CRM entry points, legal pages, robots policy and sitemap passed; internal project and Android source files are not publicly served."
