@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+def androidVersionCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
 def signingValues = [
     store: System.getenv('ANDROID_KEYSTORE_BASE64'),
     storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD'),
@@ -22,8 +24,8 @@ android {
         targetSdk 35
         // Use the monotonically increasing GitHub Actions run number so each APK update
         // has a higher Android versionCode than the previously built package.
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+        versionCode = androidVersionCode
+        versionName = "1.0.${androidVersionCode}"
     }
     if (hasReleaseSigning) {
         signingConfigs {
