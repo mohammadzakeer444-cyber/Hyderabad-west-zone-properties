@@ -194,12 +194,12 @@ public class MainActivity extends Activity {
 
     private final class CsvDownloadBridge {
         @JavascriptInterface
-        public boolean saveCsv(String encoded, String requestedName) {
+        public boolean saveCsv(String encoded, String requestedName, String sourcePage) {
             try {
                 if (encoded == null || encoded.length() > 16 * 1024 * 1024 || webView == null) {
                     throw new IllegalArgumentException("Invalid CSV data");
                 }
-                Uri page = Uri.parse(webView.getUrl() == null ? "" : webView.getUrl());
+                Uri page = Uri.parse(sourcePage == null ? "" : sourcePage);
                 String path = page.getPath() == null ? "" : page.getPath();
                 if (!"https".equalsIgnoreCase(page.getScheme()) || !HOST.equalsIgnoreCase(page.getHost())
                         || !("/crm.html".equals(path) || "/partner.html".equals(path))) {
