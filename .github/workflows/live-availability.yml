@@ -1,0 +1,44 @@
+name: Live website and CRM availability
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-availability-check
+  cancel-in-progress: true
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check live public website and CRM pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://hyderabad-west-zone-properties.mohammadzakeer444.workers.dev"
+          check_page() {
+            local path="$1"
+            local file="$2"
+            local expected="$3"
+            local status
+            status="$(curl --silent --show-error --location --max-time 25 --output "$file" --write-out '%{http_code}' "$BASE$path")"
+            test "$status" = "200" || { echo "Unexpected HTTP $status for $path"; exit 1; }
+            grep -qi "$expected" "$file" || { echo "Expected page marker missing from $path"; exit 1; }
+          }
+          check_page "/" website.html "Hyderabad West Zone Properties"
+          check_page "/crm.html" admin-crm.html "Property Enquiries"
+          check_page "/partner.html" partner-crm.html "Partner"
+          check_page "/privacy.html" privacy.html "Privacy"
+          check_page "/terms.html" terms.html "Terms"
+          curl --silent --show-error --location --max-time 25 --fail "$BASE/robots.txt" -o robots.txt
+          grep -q 'Disallow: /crm.html' robots.txt
+          grep -q 'Disallow: /partner.html' robots.txt
+          curl --silent --show-error --location --max-time 25 --fail "$BASE/sitemap.xml" -o sitemap.xml
+          grep -q '<loc>' sitemap.xml
+          echo "Live website, both CRM entry pages, legal pages, robots policy and sitemap returned expected responses."
