@@ -273,7 +273,7 @@ jobs:
               errors.append("Production lead intake Edge Function source is missing from version control")
           else:
               lead_function = lead_function_path.read_text(encoding="utf-8")
-              for required in ["const allowedOrigin =", "Access-Control-Allow-Origin":]:
+              for required in ["const allowedOrigin =", "Access-Control-Allow-Origin"]:
                   if required not in lead_function:
                       errors.append("Lead intake Edge Function is missing origin restriction " + required)
               if 'if (origin && origin !== allowedOrigin)' not in lead_function:
