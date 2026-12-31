@@ -138,6 +138,16 @@ jobs:
               errors.append("CRM access token must remain in in-memory session state")
           if "method:'PATCH'" not in crm or "lead_status:next" not in crm:
               errors.append("CRM must update only the selected lead status through the API")
+          if "adminAction({action:'assign_lead'" not in crm or "role==='admin'" not in crm:
+              errors.append("Lead assignment must be restricted to the administrator")
+          if "role!=='admin'&&role!=='partner'" not in crm:
+              errors.append("CRM must reject users without an active admin or partner role")
+          if "function exportCrmBackup(){if(role!=='admin')return" not in crm:
+              errors.append("Only admins may export customer lead records")
+          if "lead_status:next" not in crm or "Prefer':'return=minimal" not in crm:
+              errors.append("CRM status updates must use the constrained lead-status update endpoint")
+          if "verified" not in crm or "manually confirmed by phone or WhatsApp" not in crm:
+              errors.append("CRM must not imply phone verification is automatic")
 
           partner = Path("partner.html").read_text(encoding="utf-8")
           partner_parser = MetadataParser()
