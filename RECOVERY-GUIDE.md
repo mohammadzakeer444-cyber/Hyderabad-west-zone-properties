@@ -111,3 +111,20 @@ The two migration files currently tracked in GitHub are:
 The production migration ledger also contains two entries with the same migration name, `grant_lead_status_column_update`, under versions `20261231191805` and `20261231191906`. Preserve the ledger as-is until a reviewed reconciliation plan is prepared; do not delete migration records merely to make the list look tidy.
 
 The current CRM has one enabled administrator and zero partner accounts. Partner assignment and partner-side access are therefore not yet operationally proven with a real partner account. No test partner or customer lead was created as part of this audit.
+
+
+## 11. Backup artifact and account-readiness audit (2027-01-01)
+
+The GitHub Actions artifact list was checked on 2027-01-01. The 11 visible artifacts were all named `Hyderabad-West-Zone-CRM-debug` (Android debug APK builds). No Supabase database backup artifact was present. Therefore, the scheduled encrypted backup workflow has not been verified as operational and there is no evidence of a retrievable encrypted database backup artifact.
+
+The latest workflow run list also shows the most recent Cloudflare deployment attempt failed on 2026-12-31, while the latest Site checks passed. The latest known deployment failure was caused by missing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; do not treat successful static checks or a live availability smoke test as proof that the latest commit was deployed.
+
+Current production account counts checked on 2027-01-01:
+- Leads: 8
+- Enabled admins: 1
+- Enabled private partners: 0
+- Enabled legacy public partners: 0
+
+No customer leads, partner records, or Auth users were created or changed during this audit. A partner workflow test cannot be completed until an authorized partner account exists.
+
+Before calling backup operational, configure `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` in GitHub Actions Secrets, run the workflow manually, confirm a successful run, verify that the encrypted artifact exists and is downloadable by an authorized recovery operator, and document the passphrase escrow/retrieval procedure. The repository is public, so do not place plaintext secrets or unencrypted dumps in the repository or artifacts.
