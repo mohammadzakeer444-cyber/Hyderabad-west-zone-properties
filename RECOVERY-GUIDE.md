@@ -185,3 +185,43 @@ Operational blockers remain unchanged:
 - Real Partner CRM access remains unverified until an authorized partner account exists.
 
 No customer lead, partner account, or Auth user was created or modified for these checks.
+
+
+## 18. Read-only live schema and access-control inventory (verified 1 January 2027)
+
+A direct, read-only catalog inspection of production was completed after the Section 17 audit. This records the live database shape as a recovery reference; it is not a generated restore script and does not replace a complete database dump archive.
+
+### Tables and key columns
+
+- public.property_leads: lead identity, creation timestamp, name, phone, intent, property category, preferred location, budget, optional size requirement, buying timeline, site-visit preference, optional notes, consent, lead status, and optional assigned partner UUID.
+- public.crm_partners: legacy public partner access table containing user UUID, enabled flag, and creation timestamp. Its own-row SELECT policy remains present; current partner administration uses the private table.
+- private.crm_admins and private.crm_partners: user UUID, enabled flag, and creation timestamp; both reference auth.users(id) with cascade delete.
+- private.property_lead_rate_limit_secret: singleton boolean and secret bytea. The secret value was not queried or copied into this document.
+- private.property_lead_rate_limits: phone hash bytea, window start timestamp, and request count.
+
+### Constraints and indexes
+
+The live catalog confirms primary/foreign keys for the tables above; the assigned-partner foreign key points to private.crm_partners(user_id) with ON DELETE SET NULL. Lead checks enforce nonblank intent, property category, preferred location, budget, buying timeline and site-visit preference; consent must be true; full name length is 2–100 characters; phone must match the configured Indian mobile pattern; notes are limited to 2,000 characters; and lead status is restricted to the supported workflow values. Rate-limit checks enforce a true singleton key and positive request count.
+
+The live indexes include primary-key indexes for all keyed tables, property_leads_created_at_idx, property_leads_status_created_at_idx, and property_leads_assigned_partner_id_idx. The latter supports partner lead filtering and is intentionally retained.
+
+### Row-level security policies
+
+- private.crm_admins: authenticated users can SELECT only their own enabled membership row.
+- private.crm_partners: authenticated users can SELECT only their own enabled membership row.
+- public.crm_partners: authenticated users can SELECT only their own enabled row.
+- public.property_leads: SELECT and UPDATE are restricted to an enabled Admin or an enabled Partner assigned to that lead. The UPDATE policy has both USING and WITH CHECK predicates.
+
+RLS is enabled on the private rate-limit tables; they have no direct client-facing policies. Do not add broad client policies to make these tables easier to inspect.
+
+### Database functions
+
+The live catalog contains these application functions:
+- public.consume_property_lead_rate_limit(text): SECURITY DEFINER, empty search path; hashes the phone using the private secret and enforces the 15-minute request window.
+- public.crm_admin_assign_lead(uuid, uuid): SECURITY DEFINER, empty search path; requires service_role and validates an enabled partner before assignment.
+- public.crm_admin_manage_partner(text, uuid, boolean): SECURITY DEFINER, empty search path; requires service_role for partner listing, upsert, and enable/disable operations.
+- public.crm_current_role(): SECURITY INVOKER, empty search path; resolves only the caller's enabled Admin/Partner membership.
+
+The catalog query found no user-defined triggers on the inspected public and private tables. Function execute grants, table grants, extension dependencies and Supabase-managed Auth/Storage configuration still need to be included in a future complete recovery package and tested on a separate empty project.
+
+**Recovery safety:** Do not copy the private rate-limit secret into Git, do not treat this inventory as a migration baseline, and do not execute reconstructed DDL against production. A future baseline must be generated from a complete schema dump, reviewed for role/grant/extension dependencies, and tested on a separate recovery project before it is considered restorable.
