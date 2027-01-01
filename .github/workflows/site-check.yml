@@ -193,7 +193,7 @@ jobs:
               errors.append("robots.txt must disallow the private CRM page")
 
           headers = Path("_headers").read_text(encoding="utf-8")
-          for required_header in ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Content-Security-Policy:", "frame-src 'none'", "/crm.html", "X-Robots-Tag: noindex, nofollow, noarchive", "Cache-Control: no-store"]:
+          for required_header in ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Content-Security-Policy:", "frame-src https://www.googletagmanager.com", "/crm.html", "X-Robots-Tag: noindex, nofollow, noarchive", "Cache-Control: no-store"]:
               if required_header not in headers:
                   errors.append("Missing security header/config: " + required_header)
 
