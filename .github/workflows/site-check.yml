@@ -180,6 +180,11 @@ jobs:
                   errors.append(page_name + " must route CSV exports through the Android native download bridge")
               if "new Blob(['\\uFEFF'+csv]" not in page_source:
                   errors.append(page_name + " must retain the browser CSV download fallback")
+              for required in ["refreshToken=null", "async function refreshSession()", "/auth/v1/token?grant_type=refresh_token", "refresh_token:refreshToken", "response.status===401&&await refreshSession()", "refreshToken=data.refresh_token||null"]:
+                  if required not in page_source:
+                      errors.append(page_name + " is missing secure in-memory session refresh handling: " + required)
+          if "async function adminAction(payload){return await api(" not in crm:
+              errors.append("Admin partner-management requests must use the shared session-refreshing API wrapper")
           if "^[=+\\-@\\t\\r]" not in partner or "'\\uFEFF'" not in partner or "'\\r\\n'" not in partner:
               errors.append("Partner CRM CSV export must prevent formula injection and use Excel-compatible UTF-8/CRLF formatting")
 
