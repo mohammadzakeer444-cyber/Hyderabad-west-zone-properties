@@ -8,6 +8,16 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
  if(req.method!=="POST") return reply({error:"Method not allowed"},405);
  try{
+  const contentType=req.headers.get("content-type")||"";
+  if(!contentType.toLowerCase().includes("application/json")) return reply({error:"Content-Type must be application/json."},415);
+  const rawBody=await req.text();
+  if(new TextEncoder().encode(rawBody).byteLength>16384) return reply({error:"Request payload is too large."},413);
+  let body:Record<string,unknown>;
+  try{
+   const parsed:unknown=JSON.parse(rawBody);
+   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)) throw new Error("Invalid JSON object");
+   body=parsed as Record<string,unknown>;
+  }catch{return reply({error:"Please submit a valid JSON request."},400);}
   const url=Deno.env.get("SUPABASE_URL"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), anon=Deno.env.get("SUPABASE_ANON_KEY");
   const auth=req.headers.get("Authorization")||"", token=auth.replace(/^Bearer\s+/i,"");
   if(!url||!service||!anon||!token) return reply({error:"Unauthorized"},401);
@@ -16,7 +26,7 @@ Deno.serve(async(req:Request)=>{
   const roleRes=await fetch(url+"/rest/v1/rpc/crm_current_role",{method:"POST",headers:{apikey:anon,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:"{}"});
   if(!roleRes.ok) return reply({error:"Could not verify administrator access."},500);
   if(await roleRes.json()!=="admin") return reply({error:"Administrator access required."},403);
-  const body=await req.json(), action=String(body.action||"");
+  const action=String(body.action||"");
   const adminHeaders={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
   const manage=async(p_action:string,p_user_id?:string,p_enabled?:boolean)=>{
    const r=await fetch(url+"/rest/v1/rpc/crm_admin_manage_partner",{method:"POST",headers:adminHeaders,body:JSON.stringify({p_action,p_user_id:p_user_id||null,p_enabled:p_enabled??null})});
