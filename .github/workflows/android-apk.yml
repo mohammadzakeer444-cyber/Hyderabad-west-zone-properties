@@ -50,11 +50,34 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validate private signing secret configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          values=(
+            "${ANDROID_KEYSTORE_BASE64}"
+            "${ANDROID_KEYSTORE_PASSWORD}"
+            "${ANDROID_KEY_ALIAS}"
+            "${ANDROID_KEY_PASSWORD}"
+          )
+          configured=0
+          missing=0
+          for value in "${values[@]}"; do
+            if [[ -n "$value" ]]; then
+              configured=$((configured + 1))
+            else
+              missing=$((missing + 1))
+            fi
+          done
+          if [[ "$configured" -ne 0 && "$missing" -ne 0 ]]; then
+            echo "Private Android signing is only partially configured. Set all four ANDROID_* signing secrets or remove all four to build a debug APK."
+            exit 1
+          fi
       - name: Build privately signed release APK
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: gradle assembleRelease
       - name: Build debug APK when private signing is not configured
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' || env.ANDROID_KEYSTORE_PASSWORD == '' || env.ANDROID_KEY_ALIAS == '' || env.ANDROID_KEY_PASSWORD == '' }}
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' && env.ANDROID_KEYSTORE_PASSWORD == '' && env.ANDROID_KEY_ALIAS == '' && env.ANDROID_KEY_PASSWORD == '' }}
         run: gradle assembleDebug
       - name: Upload privately signed release APK
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
