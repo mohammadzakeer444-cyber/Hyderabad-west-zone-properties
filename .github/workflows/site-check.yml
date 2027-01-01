@@ -264,12 +264,12 @@ jobs:
               if "revoke all on table public.crm_partners from anon, authenticated, public;" not in " ".join(migration.split()):
                   errors.append("Legacy public partner-table access migration is missing its required REVOKE statement")
 
-          role_rpc_path = Path("supabase/migrations/20261231203230_make_crm_role_rpc_security_invoker.sql")
+          role_rpc_path = Path("supabase/migrations/20270101043500_secure_crm_current_role_lookup.sql")
           if not role_rpc_path.is_file():
-              errors.append("CRM role RPC security-invoker migration is missing")
+              errors.append("CRM role RPC private-table access hardening migration is missing")
           else:
               role_rpc = " ".join(role_rpc_path.read_text(encoding="utf-8").lower().split())
-              for required in ["security invoker", "set search_path = ''", "grant usage on schema private to authenticated", "grant select on table private.crm_admins, private.crm_partners to authenticated", "grant execute on function public.crm_current_role() to authenticated, service_role"]:
+              for required in ["security definer", "set search_path to ''", "revoke all on function public.crm_current_role() from public, anon", "grant execute on function public.crm_current_role() to authenticated, service_role"]:
                   if required not in role_rpc:
                       errors.append("CRM role RPC hardening migration is missing " + required)
 
