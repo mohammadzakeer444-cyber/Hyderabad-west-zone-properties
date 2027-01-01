@@ -169,3 +169,19 @@ A fresh GitHub repository inventory on 1 January 2027 found **7 SQL migration fi
 - `20270101043500_secure_crm_current_role_lookup.sql`
 
 This inventory does not establish that the repository contains the complete historical migration chain. Keep the production database and its migration ledger untouched. Before disaster recovery or a fresh-project replay, prepare and test a complete schema/security baseline as described in Section 10.
+
+## 17. Latest production and repository verification (2027-01-01)
+
+A fresh Supabase project check confirms the production project `fhuqxvwgilujsomvhghc` is `ACTIVE_HEALTHY`, running PostgreSQL 17.12 in the ap-south-1 region. The production migration ledger now contains **20 applied entries**. A fresh GitHub directory listing confirms **7 SQL migration files** are tracked under `supabase/migrations/`. The repository therefore still does not contain the complete historical migration chain; the missing migration source history must be reconstructed and reviewed from the live schema before any new-project replay. Do not reset or replay migrations against production.
+
+The current Supabase issue scan (warning severity and above) returned one warning: leaked-password protection is disabled in Supabase Auth. Security, performance, and health checks all reported complete. This warning remains an account/dashboard setting and was not changed during this audit.
+
+GitHub Site Checks **#211** passed on commit `c8adb725db1b5f2833b761940172ef676671ad55`. The workflow now explicitly validates that both GPG encryption and the pre-upload decryption check feed the backup passphrase through standard input using `--passphrase-fd 0`, in addition to verifying the SHA-256 checksum and required encrypted artifact paths. This is a static CI validation only; it does **not** prove that a live Supabase database backup has been created.
+
+Operational blockers remain unchanged:
+- Encrypted database backup requires the `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` GitHub Actions secrets, followed by a successful manual workflow run and artifact verification.
+- Cloudflare deployment requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, followed by a successful deploy and live verification.
+- A privately signed release APK requires `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. A debug APK build is not a substitute for the signed private release.
+- Real Partner CRM access remains unverified until an authorized partner account exists.
+
+No customer lead, partner account, or Auth user was created or modified for these checks.
