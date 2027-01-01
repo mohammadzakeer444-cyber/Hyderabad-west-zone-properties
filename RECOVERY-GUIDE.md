@@ -154,3 +154,18 @@ No production lead, partner, or Auth user records were created or modified durin
 ## 14. Partner administration Edge Function (verified 1 January 2027)
 
 The production `crm-partner-admin` Edge Function is version 6. Its deployed source is tracked at `supabase/functions/crm-partner-admin/index.ts`. Browser CORS is restricted to the current Cloudflare Workers website origin. The function independently validates the Supabase access token, checks the caller's active `admin` role through `crm_current_role()`, and only then uses server-side service credentials for partner invitations, activation/deactivation, listing, and lead assignment. No partner or Auth user records were created or modified during the source tracking and CORS hardening work.
+
+
+## 16. Migration source inventory refresh (verified 1 January 2027)
+
+A fresh GitHub repository inventory on 1 January 2027 found **7 SQL migration files** currently tracked under `supabase/migrations/` (the earlier three-file count in Sections 10–11 is a historical snapshot, not the current repository count):
+
+- `20261231173510_revoke_legacy_public_partner_table_access.sql`
+- `20261231191906_grant_lead_status_column_update.sql`
+- `20261231203230_make_crm_role_rpc_security_invoker.sql`
+- `20270101042330_allow_crm_lead_status_updates.sql`
+- `20270101043034_restore_invoker_security_for_crm_role_lookup.sql`
+- `20270101043442_enforce_required_property_lead_fields.sql`
+- `20270101043500_secure_crm_current_role_lookup.sql`
+
+This inventory does not establish that the repository contains the complete historical migration chain. Keep the production database and its migration ledger untouched. Before disaster recovery or a fresh-project replay, prepare and test a complete schema/security baseline as described in Section 10.
