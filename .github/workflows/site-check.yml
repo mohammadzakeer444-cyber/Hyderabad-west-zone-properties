@@ -253,6 +253,12 @@ jobs:
               for required in ["--passphrase-fd 0", "sha256sum supabase-backup.tar.gz.gpg >", "sha256sum --check supabase-backup.tar.gz.gpg.sha256", "supabase-backup.tar.gz.gpg.sha256", "if-no-files-found: error"]:
                   if required not in backup_workflow:
                       errors.append("Encrypted backup workflow is missing secure passphrase/checksum handling: " + required)
+              encrypt_passphrase_pipe = "printf '%s\\n' \"$BACKUP_ENCRYPTION_PASSPHRASE\" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric"
+              decrypt_passphrase_pipe = "printf '%s\\n' \"$BACKUP_ENCRYPTION_PASSPHRASE\" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt"
+              if encrypt_passphrase_pipe not in backup_workflow:
+                  errors.append("Backup encryption must read its passphrase from stdin, not a command-line argument")
+              if decrypt_passphrase_pipe not in backup_workflow:
+                  errors.append("Backup decryption verification must read its passphrase from stdin")
               if '--passphrase "$BACKUP_ENCRYPTION_PASSPHRASE"' in backup_workflow:
                   errors.append("Backup passphrase must not be passed as a visible GPG command-line argument")
               if "SUPABASE_DB_URL" in backup_workflow and "SUPABASE_SERVICE_ROLE_KEY:" in backup_workflow:
