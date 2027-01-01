@@ -256,3 +256,11 @@ A read-only review of the available recent Supabase unified logs found the follo
 The PostgREST startup logs also emit a deprecation warning: the configured jwt-role-claim-key uses legacy JSPath syntax and should be migrated to the current JSONPath syntax before a future PostgREST upgrade removes JSPath support. This is a Supabase-managed project configuration item, not a database SQL migration. It was not changed because the available project tools do not expose the corresponding API configuration control; changing JWT role-claim parsing without a supported config interface and verification could break authentication. Track this as a compatibility follow-up, not as a confirmed production outage.
 
 This log review is observational only. No lead, user, password, or configuration was changed. The sampled log window is not a full historical audit and does not prove all future requests will succeed.
+
+
+## 21. Follow-up verification (1 January 2027)
+
+- Site Checks run #216 passed on commit `30f1d6261200a1b7e0e03f853fd2877c0789f5a7`. The `validate-static-site` job completed successfully, including inline JavaScript syntax validation and website/CRM privacy/security-header validation.
+- A fresh read-only production lead-status query returned 8 total rows: 7 `new` and 1 `verified`. All 8 currently have `assigned_partner_id` NULL. The verified status count is not a claim that all leads have been phone-verified; the CRM's verified meaning remains manual phone/WhatsApp confirmation.
+- The production table currently exposes the following columns: `id`, `created_at`, `full_name`, `phone`, `intent`, `property_category`, `preferred_location`, `budget`, `size_requirement`, `buying_timeline`, `site_visit_preference`, `notes`, `consent`, `lead_status`, and `assigned_partner_id`. The attempted read-only query for a `phone_verified_at` column failed because that column does not exist; no schema change was made. Use the existing `lead_status` workflow rather than assuming a separate verification timestamp.
+- No production records were modified during this audit. Partner assignment remains untested because no partner membership rows exist.
