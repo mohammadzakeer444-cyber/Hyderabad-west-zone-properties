@@ -51,10 +51,10 @@ jobs:
           cleanup() { rm -f roles.sql schema.sql data.sql supabase-backup.tar.gz supabase-backup-verify.tar.gz; }
           trap cleanup EXIT
           tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql
-          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
+          printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
           test -s supabase-backup.tar.gz.gpg
           # Verify the ciphertext decrypts with the configured passphrase and the archive is readable before upload.
-          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
+          printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
           tar -tzf supabase-backup-verify.tar.gz | grep -Fxq roles.sql
           tar -tzf supabase-backup-verify.tar.gz | grep -Fxq schema.sql
           tar -tzf supabase-backup-verify.tar.gz | grep -Fxq data.sql
