@@ -264,3 +264,15 @@ This log review is observational only. No lead, user, password, or configuration
 - A fresh read-only production lead-status query returned 8 total rows: 7 `new` and 1 `verified`. All 8 currently have `assigned_partner_id` NULL. The verified status count is not a claim that all leads have been phone-verified; the CRM's verified meaning remains manual phone/WhatsApp confirmation.
 - The production table currently exposes the following columns: `id`, `created_at`, `full_name`, `phone`, `intent`, `property_category`, `preferred_location`, `budget`, `size_requirement`, `buying_timeline`, `site_visit_preference`, `notes`, `consent`, `lead_status`, and `assigned_partner_id`. The attempted read-only query for a `phone_verified_at` column failed because that column does not exist; no schema change was made. Use the existing `lead_status` workflow rather than assuming a separate verification timestamp.
 - No production records were modified during this audit. Partner assignment remains untested because no partner membership rows exist.
+
+
+## 22. Owner-dashboard preparation: migration inventory discrepancy (verified 1 January 2027)
+
+A fresh directory listing of `supabase/migrations/` on branch `feature/secure-owner-dashboard` returned **8 SQL file entries**, not 7. The two files below have the exact same Git blob SHA (`4882ae1d52eff70e75d2a655bda800e53e1a94d9`), so they contain identical bytes:
+
+- `20270101043500_secure_crm_current_role_lookup.sql`
+- `20270101051211_secure_crm_current_role_lookup.sql`
+
+This means the directory currently contains 8 path entries but 7 distinct SQL contents. The production migration ledger was previously observed to contain 20 entries; this GitHub directory listing does not reconcile or prove which ledger entries correspond to which source files. Do not delete either migration file or alter the production ledger based only on this duplicate-content observation.
+
+The Owner Dashboard implementation remains blocked on a reviewed, isolated migration-history reconciliation and a safe authorization design. No production database, Auth user, Storage bucket, or live website was changed by this inventory check.
