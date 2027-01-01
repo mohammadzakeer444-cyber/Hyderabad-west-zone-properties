@@ -225,3 +225,10 @@ The live catalog contains these application functions:
 The catalog query found no user-defined triggers on the inspected public and private tables. Function execute grants, table grants, extension dependencies and Supabase-managed Auth/Storage configuration still need to be included in a future complete recovery package and tested on a separate empty project.
 
 **Recovery safety:** Do not copy the private rate-limit secret into Git, do not treat this inventory as a migration baseline, and do not execute reconstructed DDL against production. A future baseline must be generated from a complete schema dump, reviewed for role/grant/extension dependencies, and tested on a separate recovery project before it is considered restorable.
+
+
+### RLS flags, grants and extensions (same read-only audit)
+
+RLS is enabled on all six inspected application tables: public.property_leads, public.crm_partners, private.crm_admins, private.crm_partners, private.property_lead_rate_limit_secret, and private.property_lead_rate_limits. FORCE ROW LEVEL SECURITY is not enabled. The two private rate-limit tables have only owner-level table ACLs; the private CRM membership tables grant authenticated SELECT, which remains constrained by their own-row RLS policies. public.property_leads grants authenticated SELECT and service_role table privileges; authenticated status updates are column-scoped as verified in the permissions audit. The public legacy partner table grants authenticated SELECT and service_role privileges, with own-row RLS. The three service-only administrative/rate-limit functions grant EXECUTE only to service_role and postgres; crm_current_role grants EXECUTE to authenticated, service_role and postgres. PUBLIC does not have EXECUTE on these functions.
+
+The extension catalog also lists pgcrypto 1.3 and uuid-ossp 1.1 in the extensions schema, pg_stat_statements 1.11 in extensions, plpgsql 1.0 in pg_catalog, and supabase_vault 0.3.2 in vault. Extension ownership, Vault contents, and managed-schema objects require separate recovery treatment; no Vault secret values were queried.
