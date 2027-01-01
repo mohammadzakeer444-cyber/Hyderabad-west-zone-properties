@@ -1,11 +1,10 @@
--- Run CRM role lookup with narrowly scoped definer rights.
--- The private CRM membership tables intentionally have no direct grants
--- for authenticated users; this function exposes only the caller's role.
+-- CRM role lookup runs with caller privileges; membership tables use per-user RLS.
+grant select on table private.crm_admins, private.crm_partners to authenticated;
 create or replace function public.crm_current_role()
 returns text
 language sql
 stable
-security definer
+security invoker
 set search_path to ''
 as $function$
   select case
