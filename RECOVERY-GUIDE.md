@@ -78,7 +78,7 @@ Add each secret under GitHub repository **Settings → Secrets and variables →
 
 The scheduled backup workflow produces three SQL files inside an encrypted archive: roles, schema, and data. It is intentionally not an automatic restore into production.
 
-1. Download the encrypted artifact named **supabase-encrypted-backup-[run_id]** from a successful **Encrypted Supabase database backup** GitHub Actions run.
+1. Download both files from the encrypted artifact named **supabase-encrypted-backup-[run_id]** in a successful **Encrypted Supabase database backup** GitHub Actions run: `supabase-backup.tar.gz.gpg` and its `supabase-backup.tar.gz.gpg.sha256` checksum file. Verify integrity before decrypting with `sha256sum --check supabase-backup.tar.gz.gpg.sha256` (on a trusted computer).
 2. On a trusted computer, decrypt it using the exact passphrase stored in your password manager:
    `gpg --decrypt --output supabase-backup.tar.gz supabase-backup.tar.gz.gpg`
 3. Extract the archive:
