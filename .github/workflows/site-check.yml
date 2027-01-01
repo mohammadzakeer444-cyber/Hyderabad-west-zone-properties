@@ -296,6 +296,11 @@ jobs:
               for required in ['const allowedOrigin =', '"Access-Control-Allow-Origin":allowedOrigin', 'origin!==allowedOrigin', '/auth/v1/user', '/rest/v1/rpc/crm_current_role', 'roleRes.json()!=="admin"', 'SUPABASE_SERVICE_ROLE_KEY', 'crm_admin_manage_partner', 'crm_admin_assign_lead']:
                   if required not in admin_function:
                       errors.append("CRM partner administration Edge Function is missing " + required)
+              for required in ['content-type', 'application/json', 'const rawBody=await req.text()', 'byteLength>16384', 'JSON.parse(rawBody)', 'Array.isArray(parsed)', 'status:415', 'status:413', 'status:400']:
+                  if required not in admin_function:
+                      errors.append("CRM partner administration Edge Function is missing request validation: " + required)
+              if 'const body=await req.json()' in admin_function:
+                  errors.append("CRM partner administration Edge Function must parse a bounded JSON request body only once")
 
           if errors:
               print("\\n".join(errors))
