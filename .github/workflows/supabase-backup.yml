@@ -59,11 +59,15 @@ jobs:
           tar -tzf supabase-backup-verify.tar.gz | grep -Fxq schema.sql
           tar -tzf supabase-backup-verify.tar.gz | grep -Fxq data.sql
           test -s supabase-backup.tar.gz.gpg
+          sha256sum supabase-backup.tar.gz.gpg > supabase-backup.tar.gz.gpg.sha256
+          sha256sum --check supabase-backup.tar.gz.gpg.sha256
       - name: Upload encrypted off-device backup
         if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: supabase-encrypted-backup-${{ github.run_id }}
-          path: supabase-backup.tar.gz.gpg
+          path: |
+            supabase-backup.tar.gz.gpg
+            supabase-backup.tar.gz.gpg.sha256
           if-no-files-found: error
           retention-days: 90
