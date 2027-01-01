@@ -241,3 +241,18 @@ A fresh repository Actions audit confirms Site Checks runs #212, #213, and #214 
 The current visible repository artifact list contains 12 non-expired Android debug APK artifacts and no encrypted Supabase database backup artifact or privately signed release APK artifact. The newest debug artifact is the previously audited build; no new release-signing evidence was found. The latest recorded Cloudflare deployment attempts #19 and #20 failed because the required deployment credentials were absent. The latest confirmed live website/CRM smoke test remains Live Availability #30 on commit 34b1f253729ccba1a2c28d0f418984a7ad6d6480; it passed at that commit, not at the later documentation commits.
 
 The Supabase project remains ACTIVE_HEALTHY. A fresh warning-level issue scan still reports only leaked-password protection disabled; security, performance, and health checks completed. The documented operational blockers and required GitHub Actions secret names in Section 17 remain applicable. No secrets were accessed, and no production data or account records were changed during this recheck.
+
+
+## 20. Supabase operational log review (verified 1 January 2027)
+
+A read-only review of the available recent Supabase unified logs found the following request outcomes in the returned log window:
+
+- Edge Function requests: 38 HTTP 200 responses and 8 HTTP 201 responses. The 201 responses are consistent with successful lead-creation responses; the existing lead-table audit remains the authoritative stored-record count.
+- Edge Function requests: 26 HTTP 403 responses. The sampled request was an OPTIONS preflight from an untrusted origin to crm-partner-admin, matching the intended origin-deny behavior already confirmed by Live Availability #30.
+- Edge gateway requests: 2 HTTP 400 responses were failed password-grant attempts with invalid credentials. No credential value was logged in this review. Do not interpret these as successful CRM logins.
+- Edge gateway requests: 4 HTTP 404 responses were Supabase management API collation-check requests, not public website or CRM route failures.
+- The function logs sampled in this window showed normal shutdown events; no function runtime exception was identified in the inspected records.
+
+The PostgREST startup logs also emit a deprecation warning: the configured jwt-role-claim-key uses legacy JSPath syntax and should be migrated to the current JSONPath syntax before a future PostgREST upgrade removes JSPath support. This is a Supabase-managed project configuration item, not a database SQL migration. It was not changed because the available project tools do not expose the corresponding API configuration control; changing JWT role-claim parsing without a supported config interface and verification could break authentication. Track this as a compatibility follow-up, not as a confirmed production outage.
+
+This log review is observational only. No lead, user, password, or configuration was changed. The sampled log window is not a full historical audit and does not prove all future requests will succeed.
