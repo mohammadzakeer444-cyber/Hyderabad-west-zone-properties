@@ -17,6 +17,7 @@
 <div class="card"><img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=700&q=80" alt="Farm house"><div class="body"><h3>Farm Houses</h3><p>Enquire about farm houses and weekend homes.</p><a href="#enquiry" data-cat="Farm Houses">Send Enquiry →</a></div></div>
 <div class="card"><img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=700&q=80" alt="Commercial building"><div class="body"><h3>Commercial Properties</h3><p>Enquire about commercial spaces and investment properties.</p><a href="#enquiry" data-cat="Commercial Properties">Send Enquiry →</a></div></div>
 <div class="card"><img loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=700&q=80" alt="Villa"><div class="body"><h3>Villas</h3><p>Enquire about independent homes and villas.</p><a href="#enquiry" data-cat="Villas">Send Enquiry →</a></div></div></div></div></section>
+<section class="soft" id="current-listings" hidden><div class="wrap"><div class="head"><h2>Current Property Listings</h2><p>Owner-published listings. Contact us to confirm availability and documents.</p></div><div class="cards" id="publishedListings"></div></div></section>
 <section class="soft" id="locations"><div class="wrap"><div class="head"><h2>Our Service Areas</h2><p>You can enquire about properties in these areas and nearby locations.</p></div><div class="areas"><div class="area">Hyderabad West</div><div class="area">Shankarpally</div><div class="area">Sangareddy</div><div class="area">Mominpet</div><div class="area">Vikarabad</div><div class="area">Sadasivapet</div><div class="area">Zaheerabad</div><div class="area">Other locations</div></div></div></section>
 <section id="enquiry"><div class="wrap"><div class="head"><h2>Tell Us What You Are Looking For</h2><p>The more accurate your details, the more relevant the options we can share.</p></div><div class="formgrid"><div class="panel"><h3>Property Enquiry Form</h3><form id="leadform">
 <label for="name">Full Name *</label><input id="name" required maxlength="80" autocomplete="name" placeholder="Enter your full name"><label for="phone">Mobile / WhatsApp Number *</label><input id="phone" required type="tel" inputmode="tel" autocomplete="tel" maxlength="16" pattern="(\+91[- ]?)?[6-9][0-9]{9}" title="Please enter a valid 10-digit Indian mobile number." placeholder="Enter your 10-digit mobile number"><label for="intent">What are you looking to do? *</label><select id="intent" required><option value="">Select an option</option><option>Buy for personal use</option><option>Invest in property</option><option>Buy land for agriculture</option></select>
@@ -29,6 +30,27 @@
 <section class="soft" id="contact"><div class="wrap"><div class="head"><h2>Ready to Explore Properties?</h2><p>Contact us for current property details and to arrange a site visit.</p><a class="btn green" href="https://wa.me/919640186919">Chat on WhatsApp</a></div></div></section></main>
 <footer><div class="wrap"><b>Hyderabad West Zone Properties</b><p>Call / WhatsApp: +91 96401 86919</p><p class="disclaimer">Important notice: Images are for illustration only and are not actual property listings. We do not guarantee availability, ownership, title, land use, approvals, price or returns. Have all property documents and claims checked by qualified professionals before making any payment or signing.</p>© <span id="year"></span> Hyderabad West Zone Properties · <a href="privacy.html" style="text-decoration:underline">Privacy Policy</a> · <a href="terms.html" style="text-decoration:underline">Terms of Use</a></div></footer><a class="float" href="https://wa.me/919640186919">WhatsApp Us</a>
 <script>
+async function loadPublishedListings(){
+ const section=document.getElementById('current-listings'),grid=document.getElementById('publishedListings');
+ try{
+  const response=await fetch('https://fhuqxvwgilujsomvhghc.supabase.co/rest/v1/property_listings?select=id,title,property_type,listing_type,location,price,area,description,image_url&is_published=eq.true&order=created_at.desc&limit=30',{headers:{'apikey':'sb_publishable_Gftffq2j8rNImt4FbKrcdg_oNMaYx7-'}});
+  if(!response.ok)return;
+  const items=await response.json();if(!Array.isArray(items)||!items.length)return;
+  for(const item of items){
+   const card=document.createElement('article');card.className='card';
+   if(item.image_url&&/^https:\/\//i.test(item.image_url)){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=item.image_url;img.alt=item.title;card.appendChild(img);}
+   const body=document.createElement('div');body.className='body';
+   const h=document.createElement('h3');h.textContent=item.title;
+   const meta=document.createElement('p');meta.textContent=[item.property_type,item.listing_type,item.location].filter(Boolean).join(' · ');
+   const price=document.createElement('p');price.style.fontWeight='bold';price.textContent=[item.price,item.area].filter(Boolean).join(' · ');
+   const desc=document.createElement('p');desc.textContent=item.description||'Contact us for further details.';
+   const link=document.createElement('a');link.href='https://wa.me/919640186919?text='+encodeURIComponent('Please share details for: '+item.title+' in '+item.location);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Enquire on WhatsApp →';
+   body.append(h,meta,price,desc,link);card.appendChild(body);grid.appendChild(card);
+  }
+  section.hidden=false;
+ }catch(e){/* Keep the page usable if the listings service is unavailable. */}
+}
+loadPublishedListings();
 document.getElementById('year').textContent=new Date().getFullYear();
 document.querySelectorAll('[data-cat]').forEach(a=>a.onclick=()=>document.getElementById('category').value=a.dataset.cat);
 document.getElementById('leadform').addEventListener('submit',async e=>{
