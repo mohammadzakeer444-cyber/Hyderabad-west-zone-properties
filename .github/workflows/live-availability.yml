@@ -111,4 +111,14 @@ jobs:
           check_edge_cors "crm-partner-admin" "$PREVIEW_ORIGIN" "200" "$PREVIEW_ORIGIN"
           check_edge_cors "submit-property-lead" "https://untrusted.example" "403" "https://untrusted.example"
           check_edge_cors "crm-partner-admin" "https://untrusted.example" "403" "https://untrusted.example"
-          echo "Live public pages, CRM entry points, legal pages, robots policy, sitemap and both Edge Function CORS allow/deny checks passed; internal project and Android source files are not publicly served."
+          # Send an intentionally incomplete payload: the function must reach POST validation and reject it without inserting a lead.
+          POST_BODY="$(mktemp)"
+          POST_STATUS="$(curl --silent --show-error --max-time 25 --request POST \
+            --header "Origin: $BASE" \
+            --header "Content-Type: application/json" \
+            --header "apikey: sb_publishable_Gftffq2j8rNImt4FbKrcdg_oNMaYx7-" \
+            --data '{}' --output "$POST_BODY" --write-out '%{http_code}' \
+            "https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead")"
+          test "$POST_STATUS" = "400" || { echo "Expected invalid lead POST to return HTTP 400, got $POST_STATUS"; cat "$POST_BODY"; exit 1; }
+          grep -q 'valid required enquiry details' "$POST_BODY" || { echo "Lead POST did not reach expected server-side validation"; cat "$POST_BODY"; exit 1; }
+          echo "Live public pages, privacy boundaries, CORS allow/deny, and non-inserting lead POST validation passed."
