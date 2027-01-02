@@ -53,12 +53,9 @@ The Android app is a lightweight WebView shortcut that opens the cloud-hosted Ad
 
 A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports database roles, schema, data, and the `supabase_migrations` schema/data history (excluding the listed vector/analytics bucket tables), records a UTC manifest and CLI version, creates SHA-256 checksums for archive members, encrypts the archive with AES-256, decrypts and verifies every member before upload, and retains the encrypted artifact for 90 days. The CLI dump excludes Supabase-managed schemas such as `auth` and `storage`; it therefore does not include `auth.users`, Storage metadata, or uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
 
-**It is not active until two GitHub Actions secrets are configured:**
+**Secret readiness (owner-confirmed 2 January 2027):** The project owner has confirmed that both required GitHub Actions secrets, `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE`, are already available. Their values are not inspected or reproduced in this guide. Keep both values private; never paste them into chat or commit them to Git.
 
-1. `SUPABASE_DB_URL`: the database connection string copied from the Supabase Dashboard's Connect panel. Use the direct database connection string when available; if network restrictions prevent it, use the session pooler connection string. This contains the database password and must never be pasted into chat or committed to Git.
-2. `BACKUP_ENCRYPTION_PASSPHRASE`: a long, unique passphrase (at least 32 random characters) used to encrypt the backup. Save it in a password manager and a separate secure recovery location. If it is lost, the encrypted backups cannot be decrypted.
-
-To add them, open the GitHub repository, go to **Settings → Secrets and variables → Actions → New repository secret**, and add each name and value separately. Do not put either value in a source file, issue, commit, or chat message.
+The workflow source and static CI safeguards are implemented, but a successful live backup run and encrypted artifact have not yet been verified. Do not describe the backup as operational until a real run succeeds and its artifact and checksum are confirmed. The owner does not need to add or resend these two secrets based on the current evidence.
 
 The repository is currently public. The workflow uploads only the AES-256 encrypted archive, never the plaintext SQL files. Anyone may be able to download a public-repository Actions artifact, so encryption and a strong secret passphrase are essential. Making the repository private is recommended for source-code privacy too.
 
