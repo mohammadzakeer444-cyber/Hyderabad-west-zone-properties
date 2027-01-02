@@ -49,9 +49,9 @@ A full, restorable database backup needs to be created periodically with the Sup
 
 The Android app is a lightweight WebView shortcut that opens the cloud-hosted Admin CRM; it is not a standalone offline CRM. It needs an internet connection to load and use the CRM. Losing or uninstalling it does not delete cloud leads. The app manifest disables Android app-data backup, so do not rely on phone-to-phone app restore for CRM records or login state. If the APK is unavailable, use the Admin CRM browser link above on any device; the app can be rebuilt from the GitHub Actions workflow. Sign in again on a replacement device using the existing admin account.
 
-## 7. Scheduled encrypted database backup (setup required once)
+## 7. Scheduled encrypted database backup (live run pending)
 
-A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports database roles, schema, data, and the `supabase_migrations` schema/data history (excluding the listed vector/analytics bucket tables), records a UTC manifest and CLI version, creates SHA-256 checksums for archive members, encrypts the archive with AES-256, decrypts and verifies every member before upload, and retains the encrypted artifact for 90 days. The CLI dump excludes Supabase-managed schemas such as `auth` and `storage`; it therefore does not include `auth.users`, Storage metadata, or uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
+The GitHub Actions workflow `.github/workflows/supabase-backup.yml` is scheduled every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It pins Supabase CLI to version `3.8.0`, exports database roles, schema, data, and the `supabase_migrations` schema/data history (excluding the listed vector/analytics bucket tables), records a UTC manifest and CLI version, creates SHA-256 checksums for archive members, encrypts the archive with AES-256, decrypts and verifies every member before upload, and retains the encrypted artifact for 90 days. The CLI dump excludes Supabase-managed schemas such as `auth` and `storage`; it therefore does not include `auth.users`, Storage metadata, or uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
 
 **Secret readiness (owner-confirmed 2 January 2027):** The project owner has confirmed that both required GitHub Actions secrets, `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE`, are already available. Their values are not inspected or reproduced in this guide. Keep both values private; never paste them into chat or commit them to Git.
 
@@ -62,14 +62,9 @@ The repository is currently public. The workflow uploads only the AES-256 encryp
 **Coverage limitation:** The Supabase CLI dump excludes managed schemas such as `auth` and `storage`; it does not include Auth user records (`auth.users`), Storage metadata, or uploaded Storage object files. These require separate recovery procedures. Custom policies/triggers added to managed-schema tables, Auth/SMTP/OAuth provider settings, JWT/API configuration, Vault secrets, Edge Function deployments/secrets, and other dashboard settings also need separate recovery. Keep this repository's source code and Edge Function code backed up separately. This workflow is a database recovery layer, not a one-click full-project clone.
 
 
-## 8. Cloudflare website deployment (setup required once)
+## 8. Cloudflare website deployment
 
-The repository includes an automated Cloudflare deployment workflow at `.github/workflows/deploy-cloudflare.yml`. It uses Wrangler 4 to publish the static website and CRM pages from the `main` branch. A live deployment is not automatic until the following GitHub Actions repository secrets are configured:
-
-1. `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with permission to deploy Workers and edit Worker scripts for the correct account.
-2. `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the existing `hyderabad-west-zone-properties` Worker.
-
-Add each secret under GitHub repository **Settings → Secrets and variables → Actions → New repository secret**. Never paste the API token into chat, source code, commits, or issues. After both are configured, run **Actions → Deploy website to Cloudflare Workers → Run workflow** once, then verify the deployment and the live availability workflow. Until a successful deployment run is recorded, do not assume the latest GitHub source is live.
+The repository includes an automated Cloudflare deployment workflow at `.github/workflows/deploy-cloudflare.yml`. The latest confirmed production deployment is run #24, successful on 1 January 2027 at commit `c2f3745e3028126e31e10fa4053ed730efc82e3a`. Subsequent merged changes recorded through 2 January 2027 were workflow or recovery-documentation changes, not public website asset changes. The current public website and CRM entry pages continue to be checked by the scheduled Live Availability workflow. This deployment evidence supersedes the older missing-credentials snapshot in Section 11. Do not assume a later source change is live until a successful deployment run and live check confirm it.
 
 ## 9. Restore procedure (for an emergency, on a separate project first)
 
@@ -328,3 +323,14 @@ This section records a fresh read-only check and supersedes older counts where t
 - No successful encrypted Supabase backup artifact or separate-project restore was verified in this check. The backup workflow remains dependent on `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE`.
 - No privately signed Android release artifact was verified. The latest confirmed Android workflow produced a debug APK only. A release requires all four Android signing secrets and a consistent private signing key.
 - These are account-dependent operational items, not source-code validation failures. Never paste credentials or secret values into chat.
+
+
+## 24. Security workflow and recovery documentation update (verified 2 January 2027)
+
+- PR #14 pinned the external GitHub Actions used by the main workflows to verified commit SHAs.
+- PR #15 pinned the Supabase CLI to version 3.8.0 for reproducible database exports.
+- PR #16 pinned the remaining `actions/checkout` reference in `.github/workflows/backup-workflow-check.yml` to verified commit `11d5960a326750d5838078e36cf38b85af677262`. The Python regression check now rejects a return to the mutable `@v4` tag.
+- PR #16 merged as commit `53b0fea54b68ac9e1637f19f1ff0bd5649146627`. Its Backup workflow checks and Site checks both passed on the pull request; the corresponding main-branch push checks also passed (runs #53260336982 and #53260337113).
+- The owner has confirmed that `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` are already available. Do not request these values again or expose them in chat.
+- A successful scheduled encrypted backup artifact and a separate-project restore have not yet been verified. The next scheduled run is Sunday 3 January 2027 at 02:17 UTC (07:47 India time). Confirm the run, artifact files, and SHA-256 checksum before describing database backup as operational.
+- No production database records, account credentials, or secrets were changed by PR #16.
