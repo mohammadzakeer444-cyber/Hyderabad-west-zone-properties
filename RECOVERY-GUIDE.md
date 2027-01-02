@@ -294,3 +294,29 @@ This section supersedes older workflow-run snapshots above where they conflict w
 - The website and CRM are cloud-hosted; use the public website URL for customers and the protected `/crm.html` route for Admin sign-in.
 - Keep the registered admin email secure and enable two-factor authentication on GitHub, Cloudflare, and Supabase where available.
 - Do not share admin passwords, access tokens, database URLs, signing keys, recovery codes, or backup passphrases.
+
+
+
+## 23. Supabase and repository state recheck (2 January 2027)
+
+This section records a fresh read-only check and supersedes older counts where they differ.
+
+### Production project
+- Supabase project `fhuqxvwgilujsomvhghc` is currently `ACTIVE_HEALTHY`, region `ap-south-1`, PostgreSQL 17.
+- Two Edge Functions are active: `submit-property-lead` version 4 (JWT verification disabled intentionally because the public lead form is unauthenticated and validates requests inside the function) and `crm-partner-admin` version 7 (JWT verification enabled).
+- The production migration history currently contains 23 entries. The repository's `supabase/migrations` directory currently contains 10 SQL files. Therefore, 13 production migration definitions are not represented as individual migration files in the repository. Do not treat the repository as a complete fresh-project rebuild source. Do not reset production or replay the partial migration directory. A carefully reviewed schema baseline and separate recovery-project test are still needed.
+
+### Latest GitHub validation
+- Site Checks run #235 passed on main commit `9dd9c94ffba2a0b18d4dc6cb2d5c34db4c38395d` after the Recovery Guide update.
+- Live Availability run #57 passed. This is a successful HTTP/CORS smoke check, not an authenticated end-to-end test of Admin or Partner sign-in, lead creation, assignment, or CRM updates.
+
+### Current Supabase advisor findings
+- Security advisor: leaked-password protection remains disabled. Enable it in Supabase Dashboard → Authentication → Security and then rerun the security advisor. Until that check passes, do not mark this item resolved.
+- Security advisor also reports two private rate-limit tables with RLS enabled and no policies. These tables are intentionally not exposed to client roles; do not add broad client policies merely to silence the informational lint. Confirm grants remain restricted to trusted server-side roles.
+- Performance advisor reports `property_leads_assigned_partner_id_idx` as unused at the time of the scan. Keep it for now unless query workload evidence supports removal; partner assignment and filtering may rely on it as usage grows.
+- Health advisor returned no findings at the time of this check.
+
+### Backup and release evidence
+- No successful encrypted Supabase backup artifact or separate-project restore was verified in this check. The backup workflow remains dependent on `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE`.
+- No privately signed Android release artifact was verified. The latest confirmed Android workflow produced a debug APK only. A release requires all four Android signing secrets and a consistent private signing key.
+- These are account-dependent operational items, not source-code validation failures. Never paste credentials or secret values into chat.
