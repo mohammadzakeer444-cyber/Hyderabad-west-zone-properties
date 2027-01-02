@@ -6,6 +6,7 @@ errors = []
 
 required = [
     "SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}",
+    "version: 3.8.0",
     "BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}",
     "printf '%s\\n' \"$BACKUP_ENCRYPTION_PASSPHRASE\" | gpg",
     "--passphrase-fd 0",
