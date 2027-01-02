@@ -1,17 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const allowedOrigin = "https://hyderabad-west-zone-properties.mohammadzakeer444.workers.dev";
-const cors = {
-  "Access-Control-Allow-Origin": allowedOrigin,
+const canonicalOrigin = "https://hyderabad-west-zone-properties.mohammadzakeer444.workers.dev";
+const allowedOriginPattern = /^https:\/\/(?:[a-f0-9]{8}-)?hyderabad-west-zone-properties\.mohammadzakeer444\.workers\.dev$/i;
+const corsFor = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": origin && allowedOriginPattern.test(origin) ? origin : canonicalOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Vary": "Origin",
-};
+});
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
-  if (origin && origin !== allowedOrigin) {
+  const cors = corsFor(origin);
+  if (origin && !allowedOriginPattern.test(origin)) {
     return new Response(JSON.stringify({ error: "Origin not allowed." }), { status: 403, headers: cors });
   }
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -38,7 +40,7 @@ Deno.serve(async (req: Request) => {
 
     const clean = (v: unknown, max: number) => typeof v === "string" ? v.trim().slice(0, max) : "";
     const full_name = clean(body.full_name, 100);
-    const phone = clean(body.phone, 20).replace(/\s+/g, "");
+    const phone = clean(body.phone, 20).replace(/[\s-]+/g, "");
     const intent = clean(body.intent, 80);
     const property_category = clean(body.property_category, 80);
     const preferred_location = clean(body.preferred_location, 120);
