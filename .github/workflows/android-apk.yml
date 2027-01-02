@@ -93,7 +93,7 @@ jobs:
             echo "No APK output found; refusing to publish checksum."
             exit 1
           fi
-          sha256sum "$apk" > "$apk.sha256"
+          (cd "$(dirname "$apk")" && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
           echo "APK SHA-256 checksum generated for $apk"
       - name: Upload privately signed release APK and checksum
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
