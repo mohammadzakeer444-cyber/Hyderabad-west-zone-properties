@@ -334,3 +334,14 @@ This section records a fresh read-only check and supersedes older counts where t
 - The owner has confirmed that `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` are already available. Do not request these values again or expose them in chat.
 - A successful scheduled encrypted backup artifact and a separate-project restore have not yet been verified. The next scheduled run is Sunday 3 January 2027 at 02:17 UTC (07:47 India time). Confirm the run, artifact files, and SHA-256 checksum before describing database backup as operational.
 - No production database records, account credentials, or secrets were changed by PR #16.
+
+
+## 25. Supabase API key transition status (verified 2 January 2027)
+
+The public website, Admin CRM, and Partner portal now use the project's modern `sb_publishable_` API key for browser-side Supabase requests. This key is intended for public clients and is not a substitute for row-level security; the existing RLS policies remain the access boundary.
+
+The deployed Edge Functions still read the legacy injected `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` environment variables for server-side database operations and caller validation. The project also retains its legacy `anon` key alongside the active publishable key. Do not disable or rotate the legacy keys until every server-side consumer has been migrated and verified. Never put a Supabase secret key or service-role key in website, CRM, partner, Android, or other client-side code.
+
+Supabase's published migration guide says legacy `anon` and `service_role` keys are being deprecated in early 2027, and recommends migrating clients to publishable and server-side consumers to secret keys. Treat this as a planned compatibility task: first migrate and verify the Edge Function server-side key usage using the supported secret-key mechanism, then verify public lead submission, CRM authentication/authorization, and partner access before considering legacy-key deactivation. The current browser-side publishable-key migration is complete; the server-side migration and legacy-key retirement are not yet complete.
+
+Reference: https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
