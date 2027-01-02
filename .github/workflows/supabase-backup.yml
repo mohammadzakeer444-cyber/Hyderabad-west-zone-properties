@@ -29,7 +29,7 @@ jobs:
             exit 1
           fi
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v3
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
         with:
           version: latest
       - name: Export database roles, schema, data, and migration history
@@ -95,7 +95,7 @@ jobs:
             echo '- Archive decryption and all internal checksums passed before upload.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload encrypted off-device backup
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: supabase-encrypted-backup-${{ github.run_id }}
           path: |
