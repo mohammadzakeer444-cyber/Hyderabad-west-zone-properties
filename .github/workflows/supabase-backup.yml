@@ -25,44 +25,61 @@ jobs:
         run: |
           if [[ -z "$SUPABASE_DB_URL" || -z "$BACKUP_ENCRYPTION_PASSPHRASE" ]]; then
             echo 'Missing repository Actions secrets: SUPABASE_DB_URL and/or BACKUP_ENCRYPTION_PASSPHRASE.'
-            echo 'Backup NOT created. Configure SUPABASE_DB_URL and BACKUP_ENCRYPTION_PASSPHRASE in repository Actions secrets.'
+            echo 'Backup NOT created. Configure both secrets in repository Actions settings.'
             exit 1
           fi
       - name: Install Supabase CLI
-        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
         uses: supabase/setup-cli@v3
         with:
           version: latest
-      - name: Export roles, schema, and database data
-        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+      - name: Export database roles, schema, data, and migration history
         shell: bash
         run: |
           set -euo pipefail
           supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
           supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
           supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "storage.buckets_analytics"
-          test -s roles.sql && test -s schema.sql && test -s data.sql
-      - name: Encrypt database dump before artifact upload
-        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
+          # Supabase CLI dumps omit the migration-history table; preserve its version/name inventory separately.
+          psql "$SUPABASE_DB_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --command "\\copy (SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version) TO 'migration-history.csv' WITH CSV HEADER"
+          supabase --version > supabase-cli-version.txt
+          cat > backup-manifest.txt <<EOF
+          Backup format: Hyderabad West Zone Properties encrypted logical database backup
+          Created UTC: $(date -u +'%Y-%m-%dT%H:%M:%SZ')
+          Repository: $GITHUB_REPOSITORY
+          Source commit: $GITHUB_SHA
+          GitHub Actions run ID: $GITHUB_RUN_ID
+          Supabase CLI: $(cat supabase-cli-version.txt)
+          Included: roles.sql, schema.sql, data.sql, migration-history.csv
+          Excluded by Supabase CLI: managed auth/storage schemas and extension-managed schemas
+          Not included: Auth user records/configuration, Storage object binaries, Vault secrets, Edge Function deployments/secrets, dashboard/provider settings
+          EOF
+          for file in roles.sql schema.sql data.sql migration-history.csv backup-manifest.txt supabase-cli-version.txt; do
+            test -s "$file"
+          done
+          sha256sum roles.sql schema.sql data.sql migration-history.csv backup-manifest.txt supabase-cli-version.txt > backup-files.sha256
+      - name: Encrypt and verify database dump before artifact upload
         shell: bash
         run: |
           set -euo pipefail
-          # Keep plaintext artifacts off the upload path and clean them even if a later command fails.
-          cleanup() { rm -f roles.sql schema.sql data.sql supabase-backup.tar.gz supabase-backup-verify.tar.gz; }
+          cleanup() {
+            rm -rf backup-verify
+            rm -f roles.sql schema.sql data.sql migration-history.csv backup-manifest.txt supabase-cli-version.txt backup-files.sha256 supabase-backup.tar.gz supabase-backup-verify.tar.gz
+          }
           trap cleanup EXIT
-          tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql
+          tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql migration-history.csv backup-manifest.txt supabase-cli-version.txt backup-files.sha256
           printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
           test -s supabase-backup.tar.gz.gpg
-          # Verify the ciphertext decrypts with the configured passphrase and the archive is readable before upload.
+          # Decrypt, extract, and validate every included file before any artifact is uploaded.
           printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
-          tar -tzf supabase-backup-verify.tar.gz | grep -Fxq roles.sql
-          tar -tzf supabase-backup-verify.tar.gz | grep -Fxq schema.sql
-          tar -tzf supabase-backup-verify.tar.gz | grep -Fxq data.sql
-          test -s supabase-backup.tar.gz.gpg
+          mkdir backup-verify
+          tar -xzf supabase-backup-verify.tar.gz -C backup-verify
+          for file in roles.sql schema.sql data.sql migration-history.csv backup-manifest.txt supabase-cli-version.txt backup-files.sha256; do
+            test -s "backup-verify/$file"
+          done
+          (cd backup-verify && sha256sum --check backup-files.sha256)
           sha256sum supabase-backup.tar.gz.gpg > supabase-backup.tar.gz.gpg.sha256
           sha256sum --check supabase-backup.tar.gz.gpg.sha256
       - name: Upload encrypted off-device backup
-        if: ${{ env.SUPABASE_DB_URL != '' && env.BACKUP_ENCRYPTION_PASSPHRASE != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: supabase-encrypted-backup-${{ github.run_id }}
