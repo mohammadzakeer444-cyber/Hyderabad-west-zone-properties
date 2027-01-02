@@ -66,7 +66,7 @@ document.getElementById('leadform').addEventListener('submit',async e=>{
   const response=await fetch('https://fhuqxvwgilujsomvhghc.supabase.co/functions/v1/submit-property-lead',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_Gftffq2j8rNImt4FbKrcdg_oNMaYx7-'},body:JSON.stringify(payload)});
   const result=await response.json();
   if(!response.ok||!result.ok) throw new Error(result.error||'Save failed');
-  const msg=['NEW WEBSITE LEAD','Intent: '+payload.intent,'Name: '+payload.full_name,'Phone: '+payload.phone,'Category: '+payload.property_category,'Location: '+payload.preferred_location,'Budget: '+payload.budget,'Size: '+payload.size_requirement,'Buying timeline: '+payload.buying_timeline,'Site visit: '+payload.site_visit_preference,'Requirements: '+payload.notes].join('\n');
+  window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'property_lead_saved'});\n  const msg=['NEW WEBSITE LEAD','Intent: '+payload.intent,'Name: '+payload.full_name,'Phone: '+payload.phone,'Category: '+payload.property_category,'Location: '+payload.preferred_location,'Budget: '+payload.budget,'Size: '+payload.size_requirement,'Buying timeline: '+payload.buying_timeline,'Site visit: '+payload.site_visit_preference,'Requirements: '+payload.notes].join('\n');
   const waUrl='https://api.whatsapp.com/send?phone=919640186919&text='+encodeURIComponent(msg);
   status.replaceChildren();
   status.textContent='SUCCESS: Your enquiry has been saved securely.';
