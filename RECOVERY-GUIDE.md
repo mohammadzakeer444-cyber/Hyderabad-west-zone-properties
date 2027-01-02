@@ -340,8 +340,17 @@ This section records a fresh read-only check and supersedes older counts where t
 
 The public website, Admin CRM, and Partner portal now use the project's modern `sb_publishable_` API key for browser-side Supabase requests. This key is intended for public clients and is not a substitute for row-level security; the existing RLS policies remain the access boundary.
 
-The deployed Edge Functions still read the legacy injected `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` environment variables for server-side database operations and caller validation. The project also retains its legacy `anon` key alongside the active publishable key. Do not disable or rotate the legacy keys until every server-side consumer has been migrated and verified. Never put a Supabase secret key or service-role key in website, CRM, partner, Android, or other client-side code.
+The deployed Edge Functions now prefer the injected `SUPABASE_SECRET_KEYS.default` and `SUPABASE_PUBLISHABLE_KEYS.default` values for privileged database operations and caller/session validation, with a legacy environment-variable fallback retained for compatibility. Production deployments were confirmed as `submit-property-lead` v5 and `crm-partner-admin` v8 on 2 January 2027. The project still retains legacy keys; do not disable or rotate them until every consumer has been migrated and verified. Never put a Supabase secret key or service-role key in website, CRM, partner, Android, or other client-side code.
 
 Supabase's published migration guide says legacy `anon` and `service_role` keys are being deprecated in early 2027, and recommends migrating clients to publishable and server-side consumers to secret keys. Treat this as a planned compatibility task: first migrate and verify the Edge Function server-side key usage using the supported secret-key mechanism, then verify public lead submission, CRM authentication/authorization, and partner access before considering legacy-key deactivation. The current browser-side publishable-key migration is complete; the server-side migration and legacy-key retirement are not yet complete.
 
 Reference: https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
+
+
+## 26. Edge Function API-key migration deployment record (2 January 2027)
+
+- PR #18 merged as commit `189dce0fc729f9bca48b900c397046848b1c19d6`. It updates both Edge Function sources to prefer the modern named key environment variables while retaining legacy fallback.
+- Supabase production deployment confirmed: `submit-property-lead` v5 (`verify_jwt=false`, intentionally public and internally validated) and `crm-partner-admin` v8 (`verify_jwt=true`, preserving authenticated caller JWT validation).
+- GitHub Backup Workflow Checks and Site Checks passed on the PR commit before merge.
+- Runtime logs confirm the new function versions are active and OPTIONS preflight responses are being served. This does not by itself prove a full lead insert or authenticated CRM action; no test lead or partner was created as part of this deployment.
+- Legacy API keys have not been deactivated. Complete a non-duplicating end-to-end validation of public lead submission and authenticated Admin CRM/Partner workflows before considering legacy-key retirement.
