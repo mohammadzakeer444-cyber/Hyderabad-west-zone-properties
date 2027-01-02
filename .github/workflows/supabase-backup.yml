@@ -64,7 +64,8 @@ jobs:
           set -euo pipefail
           cleanup() {
             rm -rf backup-verify
-            rm -f roles.sql schema.sql data.sql history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256 supabase-backup.tar.gz supabase-backup-verify.tar.gz
+            rm -f roles.sql schema.sql data.sql
+            rm -f history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256 supabase-backup.tar.gz supabase-backup-verify.tar.gz
           }
           trap cleanup EXIT
           tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256
@@ -72,6 +73,9 @@ jobs:
           test -s supabase-backup.tar.gz.gpg
           # Decrypt, extract, and validate every included file before any artifact is uploaded.
           printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
+          for file in roles.sql schema.sql data.sql history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256; do
+            tar -tzf supabase-backup-verify.tar.gz | grep -Fxq "$file"
+          done
           mkdir backup-verify
           tar -xzf supabase-backup-verify.tar.gz -C backup-verify
           for file in roles.sql schema.sql data.sql history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256; do
