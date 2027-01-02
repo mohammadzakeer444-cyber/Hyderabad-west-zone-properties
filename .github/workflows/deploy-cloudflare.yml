@@ -12,6 +12,8 @@ on:
       - 'terms.html'
       - 'robots.txt'
       - 'sitemap.xml'
+      - 'hyderabad-west-property-guide.html'
+      - 'ef777ebc2a9e4e3aa45b9db5dced2635.txt'
       - 'manifest.json'
       - 'sw.js'
       - '_headers'
