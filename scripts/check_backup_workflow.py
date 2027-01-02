@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 
 workflow = Path(".github/workflows/supabase-backup.yml").read_text(encoding="utf-8")
+check_workflow = Path(".github/workflows/backup-workflow-check.yml").read_text(encoding="utf-8")
 errors = []
 
 required = [
@@ -34,6 +35,11 @@ for item in [
     if item not in workflow:
         errors.append("Missing plaintext cleanup or archive verification control: " + item)
 
+if "uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262" not in check_workflow:
+    errors.append("Backup workflow check must pin actions/checkout to the verified commit SHA")
+if "uses: actions/checkout@v4" in check_workflow:
+    errors.append("Backup workflow check must not use the mutable checkout v4 tag")
+
 if '--passphrase "$BACKUP_ENCRYPTION_PASSPHRASE"' in workflow:
     errors.append("Encryption passphrase must never appear as a GPG command-line argument")
 if "echo \"$BACKUP_ENCRYPTION_PASSPHRASE\"" in workflow:
@@ -45,4 +51,4 @@ if errors:
     print("\\n".join(errors))
     sys.exit(1)
 
-print("Encrypted backup workflow integrity, verification, summary, retention and cleanup checks passed.")
+print("Encrypted backup workflow integrity, verification, action pinning, summary, retention and cleanup checks passed.")
