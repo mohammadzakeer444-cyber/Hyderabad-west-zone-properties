@@ -84,6 +84,16 @@ jobs:
           (cd backup-verify && sha256sum --check backup-files.sha256)
           sha256sum supabase-backup.tar.gz.gpg > supabase-backup.tar.gz.gpg.sha256
           sha256sum --check supabase-backup.tar.gz.gpg.sha256
+          BACKUP_SHA256="$(cut -d ' ' -f 1 supabase-backup.tar.gz.gpg.sha256)"
+          {
+            echo '## Encrypted Supabase backup prepared'
+            echo ''
+            echo "- Run ID: \`$GITHUB_RUN_ID\`"
+            echo "- Source commit: \`$GITHUB_SHA\`"
+            echo "- Encrypted archive SHA-256: \`$BACKUP_SHA256\`"
+            echo '- Plaintext dump files are removed by the cleanup trap.'
+            echo '- Archive decryption and all internal checksums passed before upload.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload encrypted off-device backup
         uses: actions/upload-artifact@v4
         with:
@@ -93,3 +103,4 @@ jobs:
             supabase-backup.tar.gz.gpg.sha256
           if-no-files-found: error
           retention-days: 90
+          compression-level: 0
