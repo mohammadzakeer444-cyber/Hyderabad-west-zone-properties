@@ -79,19 +79,39 @@ jobs:
       - name: Build debug APK when private signing is not configured
         if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' && env.ANDROID_KEYSTORE_PASSWORD == '' && env.ANDROID_KEY_ALIAS == '' && env.ANDROID_KEY_PASSWORD == '' }}
         run: gradle assembleDebug
-      - name: Upload privately signed release APK
+      - name: Generate APK SHA-256 checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_apk="app/build/outputs/apk/release/app-release.apk"
+          debug_apk="app/build/outputs/apk/debug/app-debug.apk"
+          if [[ -s "$release_apk" ]]; then
+            apk="$release_apk"
+          elif [[ -s "$debug_apk" ]]; then
+            apk="$debug_apk"
+          else
+            echo "No APK output found; refusing to publish checksum."
+            exit 1
+          fi
+          sha256sum "$apk" > "$apk.sha256"
+          echo "APK SHA-256 checksum generated for $apk"
+      - name: Upload privately signed release APK and checksum
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Hyderabad-West-Zone-CRM-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 30
-      - name: Upload debug APK
+      - name: Upload debug APK and checksum
         if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' && env.ANDROID_KEYSTORE_PASSWORD == '' && env.ANDROID_KEY_ALIAS == '' && env.ANDROID_KEY_PASSWORD == '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Hyderabad-West-Zone-CRM-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 30
