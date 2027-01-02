@@ -69,10 +69,12 @@ jobs:
           }
           trap cleanup EXIT
           tar -czf supabase-backup.tar.gz roles.sql schema.sql data.sql history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256
-          printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
+          printf '%s
+' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output supabase-backup.tar.gz.gpg supabase-backup.tar.gz
           test -s supabase-backup.tar.gz.gpg
           # Decrypt, extract, and validate every included file before any artifact is uploaded.
-          printf '%s\n' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
+          printf '%s
+' "$BACKUP_ENCRYPTION_PASSPHRASE" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output supabase-backup-verify.tar.gz --decrypt supabase-backup.tar.gz.gpg
           for file in roles.sql schema.sql data.sql history_schema.sql history_data.sql backup-manifest.txt supabase-cli-version.txt backup-files.sha256; do
             tar -tzf supabase-backup-verify.tar.gz | grep -Fxq "$file"
           done
@@ -84,6 +86,16 @@ jobs:
           (cd backup-verify && sha256sum --check backup-files.sha256)
           sha256sum supabase-backup.tar.gz.gpg > supabase-backup.tar.gz.gpg.sha256
           sha256sum --check supabase-backup.tar.gz.gpg.sha256
+          BACKUP_SHA256="$(cut -d ' ' -f 1 supabase-backup.tar.gz.gpg.sha256)"
+          {
+            echo '## Encrypted Supabase backup prepared'
+            echo ''
+            echo "- Run ID: \`$GITHUB_RUN_ID\`"
+            echo "- Source commit: \`$GITHUB_SHA\`"
+            echo "- Encrypted archive SHA-256: \`$BACKUP_SHA256\`"
+            echo '- Plaintext dump files are removed by the cleanup trap.'
+            echo '- Archive decryption and all internal checksums passed before upload.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload encrypted off-device backup
         uses: actions/upload-artifact@v4
         with:
@@ -93,3 +105,4 @@ jobs:
             supabase-backup.tar.gz.gpg.sha256
           if-no-files-found: error
           retention-days: 90
+          compression-level: 0
