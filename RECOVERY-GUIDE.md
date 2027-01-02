@@ -90,8 +90,19 @@ The scheduled backup workflow produces five SQL files inside an encrypted archiv
    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
    ```
-   Apply equivalent privilege review for any other custom schema used by the app. Then use a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. After the main database restore succeeds, restore the migration ledger separately by applying `history_schema.sql` and then `history_data.sql` to the recovery database. The workflow's manifest and `backup-files.sha256` document and verify the archive members; verify the outer encrypted archive checksum before decrypting. Review any extension, role, ownership, or grant errors; do not ignore them.
-6. Verify table counts, RLS policies, functions, triggers, auth access, and application connectivity in the recovery project before changing any live application configuration.
+   Apply equivalent privilege review for any other custom schema used by the app. Then use a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. Stop on the first SQL error; do not continue with a partially restored database. After the main database restore succeeds, restore the migration ledger in one transaction so a partial ledger cannot be left behind:
+   ```bash
+   psql --single-transaction --variable ON_ERROR_STOP=1 --file history_schema.sql --file history_data.sql --dbname "$RECOVERY_DB_URL"
+   ```
+   The workflow's manifest and `backup-files.sha256` document and verify the archive members; verify the outer encrypted archive checksum before decrypting. Review any extension, role, ownership, or grant errors; do not ignore them.
+6. **Recover custom objects in Supabase-managed schemas.** The CLI dump omits managed `auth` and `storage` schemas, including custom triggers/RLS policies added there. On a trusted workstation with the Supabase CLI configured for the source project, use the documented remote schema-diff procedure to capture customizations (for the default `pg-delta` engine):
+   ```bash
+   supabase link --project-ref "$SOURCE_PROJECT_REF"
+   supabase db diff --remote > managed-schema-customizations.sql
+   ```
+   Review this SQL carefully, remove any platform-managed objects or secrets, and apply only the required customizations to the separate recovery project. Do not blindly replay it or run it against production. Restore Auth users/configuration, Storage buckets and object binaries, Vault secrets, Edge Function deployments/secrets, and dashboard/provider settings using their separate supported recovery processes.
+7. Verify table counts, RLS policies, functions, triggers, auth access, and application connectivity in the recovery project before changing any live application configuration.
+
 
 A database dump alone is not a complete Supabase project restore: authentication users/configuration, Storage object files, Edge Function secrets/deployments, Auth/SMTP settings, OAuth providers, DNS/domains, and other dashboard settings may need separate recovery. Keep the source repository and a secure inventory of project configuration/recovery methods separately. Never overwrite the live database as a test.
 
