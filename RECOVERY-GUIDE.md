@@ -264,3 +264,33 @@ This log review is observational only. No lead, user, password, or configuration
 - A fresh read-only production lead-status query returned 8 total rows: 7 `new` and 1 `verified`. All 8 currently have `assigned_partner_id` NULL. The verified status count is not a claim that all leads have been phone-verified; the CRM's verified meaning remains manual phone/WhatsApp confirmation.
 - The production table currently exposes the following columns: `id`, `created_at`, `full_name`, `phone`, `intent`, `property_category`, `preferred_location`, `budget`, `size_requirement`, `buying_timeline`, `site_visit_preference`, `notes`, `consent`, `lead_status`, and `assigned_partner_id`. The attempted read-only query for a `phone_verified_at` column failed because that column does not exist; no schema change was made. Use the existing `lead_status` workflow rather than assuming a separate verification timestamp.
 - No production records were modified during this audit. Partner assignment remains untested because no partner membership rows exist.
+
+
+
+## 22. Current implementation and workflow verification (verified 2 January 2027)
+
+This section supersedes older workflow-run snapshots above where they conflict with newer evidence. It does not mark account-dependent features as complete without a successful operational test.
+
+### Website and CRM availability
+- The public website, Admin CRM, Partner portal, legal pages, robots policy, sitemap, private-source-file blocking, and Edge Function CORS allow/deny checks are covered by the scheduled Live Availability workflow.
+- Live Availability run #57 completed successfully on 2 January 2027. The workflow performs HTTP smoke checks against the deployed website and both CRM entry pages, and checks that untrusted origins are denied by both Edge Functions.
+- The latest confirmed Cloudflare production deployment is run #24, successful on 1 January 2027 at commit `c2f3745e3028126e31e10fa4053ed730efc82e3a`. Later merged changes through 2 January 2027 affected migration/workflow files rather than the website asset paths watched by the deployment workflow. The website asset source therefore remained unchanged after that deployment.
+
+### Source and Android workflow checks
+- Site Checks run #233 passed on 2 January 2027 at commit `8db56a2b04ba98d1e53ea1f8fa289cebb0b5dd5f`.
+- Android build run #16 completed successfully on the same commit. The Android security audit and signing-secret configuration validation passed, and a debug APK was built and uploaded.
+- The debug APK artifact is named `Hyderabad-West-Zone-CRM-debug`, artifact ID `18445218060`, and expires on 1 February 2027. It is not a privately signed release APK.
+- To produce an updatable private release APK, configure all four repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Keep the keystore and passwords private; never paste them into chat or commit them to Git. Preserve the same signing key for future app updates.
+
+### Backup and disaster recovery
+- The encrypted backup workflow is present and validates that a database dump can be encrypted, decrypted, and checksum-checked before upload. A successful backup artifact and a restore into a separate recovery project have not been verified in this update.
+- Required Actions secrets remain `SUPABASE_DB_URL` and `BACKUP_ENCRYPTION_PASSPHRASE`. Never expose either value in repository files or chat. Store the passphrase separately and securely; losing it makes the encrypted archive unusable.
+- A successful encrypted archive is not by itself proof of full Supabase project recovery. Auth users, Storage object binaries, provider settings, Edge Function secrets/deployments, and managed Supabase configuration need separate recovery treatment. Test restoration only in a separate project; do not reset or replay reconstructed migrations against production.
+
+### Supabase Auth security setting
+- The last recorded Supabase security scan reports leaked-password protection disabled. This is a dashboard-level Auth setting and must not be described as fixed until it is enabled and rechecked in the Supabase Auth dashboard.
+
+### Owner access and account safety
+- The website and CRM are cloud-hosted; use the public website URL for customers and the protected `/crm.html` route for Admin sign-in.
+- Keep the registered admin email secure and enable two-factor authentication on GitHub, Cloudflare, and Supabase where available.
+- Do not share admin passwords, access tokens, database URLs, signing keys, recovery codes, or backup passphrases.
