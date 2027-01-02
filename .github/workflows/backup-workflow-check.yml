@@ -1,0 +1,19 @@
+name: Backup workflow checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-encrypted-backup-workflow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate encrypted backup workflow safeguards
+        run: python3 scripts/check_backup_workflow.py
