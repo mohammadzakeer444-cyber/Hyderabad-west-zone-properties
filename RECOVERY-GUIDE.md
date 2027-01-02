@@ -354,3 +354,18 @@ Reference: https://supabase.com/docs/guides/getting-started/migrating-to-new-api
 - GitHub Backup Workflow Checks and Site Checks passed on the PR commit before merge.
 - Runtime logs confirm the new function versions are active and OPTIONS preflight responses are being served. This does not by itself prove a full lead insert or authenticated CRM action; no test lead or partner was created as part of this deployment.
 - Legacy API keys have not been deactivated. Complete a non-duplicating end-to-end validation of public lead submission and authenticated Admin CRM/Partner workflows before considering legacy-key retirement.
+
+
+## 27. Read-only production CRM data and RLS snapshot (2 January 2027)
+
+A read-only SQL check against the production database confirmed the following counts at the time of inspection:
+
+- Property leads: 8 total; 7 with status `new`, 1 with status `verified`; all 8 are unassigned to a partner. The `verified` label represents the existing manual workflow, not OTP or phone verification.
+- CRM access memberships: 1 enabled admin; 0 partner memberships.
+- Property listings: 0 rows, so the public website currently has no database-backed listings to display.
+- Row-level security is enabled on `public.property_leads`, `public.property_listings`, `private.crm_admins`, and `private.crm_partners`.
+- The inspected policies provide authenticated CRM users with authorized lead SELECT/UPDATE access, admins with listing management, public anonymous SELECT only for published listings, and each CRM member with read access to their own access row.
+
+- Privileged RPC metadata was also checked: `crm_current_role` is `SECURITY INVOKER`; `consume_property_lead_rate_limit`, `crm_admin_assign_lead`, and `crm_admin_manage_partner` are `SECURITY DEFINER`, each with an empty `search_path` and EXECUTE granted only to `postgres` and `service_role` (not `anon` or `authenticated`).
+
+This was a read-only inspection: no lead, partner, or property record was created, edited, assigned, or deleted. Counts are a dated snapshot and may change as the business operates. A complete partner workflow test remains unavailable because there are no partner memberships; public lead submission still requires a safe end-to-end verification that does not leave a test enquiry in production.
