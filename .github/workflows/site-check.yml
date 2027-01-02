@@ -294,8 +294,8 @@ jobs:
               for required in ["const allowedOrigin =", "Access-Control-Allow-Origin"]:
                   if required not in lead_function:
                       errors.append("Lead intake Edge Function is missing origin restriction " + required)
-              if 'if (origin && origin !== allowedOrigin)' not in lead_function:
-                  errors.append("Lead intake Edge Function must reject cross-origin browser submissions")
+              if "allowedOriginPattern" not in lead_function or "if (origin && !allowedOriginPattern.test(origin))" not in lead_function:
+                  errors.append("Lead intake Edge Function must enforce the Workers hostname allowlist")
               if 'Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")' not in lead_function:
                   errors.append("Lead intake Edge Function must persist leads server-side, never from browser credentials")
               if 'consume_property_lead_rate_limit' not in lead_function or 'status: 429' not in lead_function:
