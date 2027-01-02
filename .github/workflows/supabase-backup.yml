@@ -31,7 +31,7 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
         with:
-          version: latest
+          version: 3.8.0
       - name: Export database roles, schema, data, and migration history
         shell: bash
         run: |
