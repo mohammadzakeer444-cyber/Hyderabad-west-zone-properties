@@ -56,14 +56,23 @@ Deno.serve(async (req: Request) => {
     }
 
     const url = Deno.env.get("SUPABASE_URL");
-    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+    let key = "";
+    if (secretKeysRaw) {
+      try {
+        const secretKeys = JSON.parse(secretKeysRaw);
+        if (typeof secretKeys?.default === "string" && secretKeys.default.startsWith("sb_secret_")) key = secretKeys.default;
+      } catch {
+        console.error("New Supabase secret-key environment is not valid JSON");
+      }
+    }
+    key ||= Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!url || !key) throw new Error("Server database configuration is missing");
 
     const limitResponse = await fetch(url + "/rest/v1/rpc/consume_property_lead_rate_limit", {
       method: "POST",
       headers: {
         "apikey": key,
-        "Authorization": "Bearer " + key,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ p_phone: phone }),
