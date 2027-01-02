@@ -27,7 +27,7 @@ After signing in as Admin, load the enquiries and select CRM Backup CSV. Store t
 
 The CSV contains customer personal information. Restrict access. Do not put it in a public GitHub repository, public folder, or group chat.
 
-Important: this CSV is a copy of lead rows only, not a full Supabase database backup. The scheduled Supabase CLI workflow separately exports roles, schema, and database data. The Supabase CLI `db dump` excludes Supabase-managed schemas, including `auth` and `storage`, and extension-managed schemas. Therefore this SQL archive does **not** include Auth user records (`auth.users`), Storage metadata, or uploaded Storage object files. These must be handled separately using Supabase-supported export/recovery methods. Do not assume that this archive alone can recreate user accounts, Storage buckets, or uploaded files. Auth/SMTP/OAuth provider settings, custom policies or triggers on managed schemas, Edge Function deployments/secrets, and Storage object binaries need separate recovery. The CRM currently has no CSV restore/import button.
+Important: this CSV is a copy of lead rows only, not a full Supabase database backup. The scheduled Supabase CLI workflow separately exports roles, schema, database data, and the `supabase_migrations` schema/data history. The Supabase CLI `db dump` excludes Supabase-managed schemas, including `auth` and `storage`, and extension-managed schemas. Therefore this SQL archive does **not** include Auth user records (`auth.users`), Storage metadata, or uploaded Storage object files. These must be handled separately using Supabase-supported export/recovery methods. Do not assume that this archive alone can recreate user accounts, Storage buckets, or uploaded files. Auth/SMTP/OAuth provider settings, custom policies or triggers on managed schemas, Edge Function deployments/secrets, and Storage object binaries need separate recovery. The CRM currently has no CSV restore/import button.
 
 ## 4. Website and source-code recovery
 
@@ -51,7 +51,7 @@ The Android app is a lightweight WebView shortcut that opens the cloud-hosted Ad
 
 ## 7. Scheduled encrypted database backup (setup required once)
 
-A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports database roles, schema, and data (excluding the listed vector/analytics bucket tables), encrypts the archive with AES-256 before uploading it, and retains the encrypted artifact for 90 days. The CLI dump excludes Supabase-managed schemas such as `auth` and `storage`; it therefore does not include `auth.users`, Storage metadata, or uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
+A GitHub Actions workflow has been added at `.github/workflows/supabase-backup.yml`. It is designed to run every Sunday at 02:17 UTC (07:47 India time) and can also be started manually. It installs the current Supabase CLI, exports database roles, schema, data, and the `supabase_migrations` schema/data history (excluding the listed vector/analytics bucket tables), records a UTC manifest and CLI version, creates SHA-256 checksums for archive members, encrypts the archive with AES-256, decrypts and verifies every member before upload, and retains the encrypted artifact for 90 days. The CLI dump excludes Supabase-managed schemas such as `auth` and `storage`; it therefore does not include `auth.users`, Storage metadata, or uploaded Storage object files. The CLI's `db dump` command does not prompt for confirmation.
 
 **It is not active until two GitHub Actions secrets are configured:**
 
@@ -76,7 +76,7 @@ Add each secret under GitHub repository **Settings → Secrets and variables →
 
 ## 9. Restore procedure (for an emergency, on a separate project first)
 
-The scheduled backup workflow produces three SQL files inside an encrypted archive: roles, schema, and data. It is intentionally not an automatic restore into production.
+The scheduled backup workflow produces five SQL files inside an encrypted archive: `roles.sql`, `schema.sql`, `data.sql`, `history_schema.sql`, and `history_data.sql`, plus a manifest, CLI version, and member checksums. It is intentionally not an automatic restore into production.
 
 1. Download both files from the encrypted artifact named **supabase-encrypted-backup-[run_id]** in a successful **Encrypted Supabase database backup** GitHub Actions run: `supabase-backup.tar.gz.gpg` and its `supabase-backup.tar.gz.gpg.sha256` checksum file. Verify integrity before decrypting with `sha256sum --check supabase-backup.tar.gz.gpg.sha256` (on a trusted computer).
 2. On a trusted computer, decrypt it using the exact passphrase stored in your password manager:
@@ -90,7 +90,7 @@ The scheduled backup workflow produces three SQL files inside an encrypted archi
    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
    ```
-   Apply equivalent privilege review for any other custom schema used by the app. Then use a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. Review any extension, role, ownership, or grant errors; do not ignore them.
+   Apply equivalent privilege review for any other custom schema used by the app. Then use a trusted PostgreSQL client compatible with the Supabase database version, applying `roles.sql`, then `schema.sql`, then `data.sql` to the recovery database. After the main database restore succeeds, restore the migration ledger separately by applying `history_schema.sql` and then `history_data.sql` to the recovery database. The workflow's manifest and `backup-files.sha256` document and verify the archive members; verify the outer encrypted archive checksum before decrypting. Review any extension, role, ownership, or grant errors; do not ignore them.
 6. Verify table counts, RLS policies, functions, triggers, auth access, and application connectivity in the recovery project before changing any live application configuration.
 
 A database dump alone is not a complete Supabase project restore: authentication users/configuration, Storage object files, Edge Function secrets/deployments, Auth/SMTP settings, OAuth providers, DNS/domains, and other dashboard settings may need separate recovery. Keep the source repository and a secure inventory of project configuration/recovery methods separately. Never overwrite the live database as a test.
